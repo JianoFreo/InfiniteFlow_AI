@@ -58,7 +58,6 @@ Hand-written optical-flow engine powered by **Python + NumPy**. No pretrained mo
 
 The limits are `PLAN_*` settings on job-service (`app.plans.*`), enforced in `QuotaService`. The BFF checks the cheap ones (factor, allowance left, videos running) before the upload starts, so nobody uploads a big file only to be refused; job-service checks the clip length once media-service has probed the video.
 
-**Billing (Stripe).** Only the BFF talks to Stripe. `POST /api/billing/checkout` opens Stripe Checkout for the Pro price, `POST /api/billing/portal` opens Stripe's billing portal, and Stripe's webhook (`POST /api/billing/webhook`, signature-checked, raw body) reports subscription changes. For each event the BFF re-reads the subscription from Stripe (events can arrive out of order) and stores plan and status on the account in job-service. Pro limits apply only while the subscription is `active` or `trialing`. Without `STRIPE_SECRET_KEY` and `STRIPE_PRICE_PRO`, billing is off and everyone is guest or free. Setup: [infra/DEPLOY_AWS.md](infra/DEPLOY_AWS.md#6-stripe-optional-for-the-pro-plan).
 
 ## Stack
 
