@@ -7,7 +7,6 @@ export interface ServiceUser {
   email: string;
   name: string | null;
   plan?: "free" | "pro";
-  stripeCustomerId?: string | null;
 }
 
 export interface PlanLimits {
@@ -26,17 +25,25 @@ export interface ServiceUsage {
   remainingSeconds: number;
   resetsAt: string | null;
   activeJobs: number;
-  subscriptionStatus: string | null;
-  renewsAt: string | null;
+  proUntil: string | null;
   plans: Record<PlanName, PlanLimits>;
 }
 
-export interface BillingUpdate {
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
-  status: string | null;
-  plan: "free" | "pro";
-  renewsAt: string | null;
+export type PayMethod = "gcash" | "maya";
+
+/** A GCash or Maya payment for Pro that the admin checks by hand. */
+export interface ServiceProRequest {
+  id: number;
+  userId: number;
+  email: string | null;
+  method: PayMethod;
+  reference: string;
+  /** In centavos. */
+  amount: number;
+  days: number;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  decidedAt: string | null;
 }
 
 /** job-service (Spring Boot): owns job state. The BFF never touches its database directly. */
@@ -58,8 +65,20 @@ export const jobService = {
     const { data } = await jobServiceApi.get<ServiceUsage>("/usage", { params: { owner, clientKey } });
     return data;
   },
-  async updateBilling(userId: number, body: BillingUpdate) {
-    const { data } = await jobServiceApi.put<ServiceUser>(`/auth/users/${userId}/billing`, body);
+  async createProRequest(body: Pick<ServiceProRequest, "userId" | "method" | "reference" | "amount" | "days">) {
+    const { data } = await jobServiceApi.post<ServiceProRequest>("/billing/requests", body);
+    return data;
+  },
+  async latestProRequest(userId: number) {
+    const { data } = await jobServiceApi.get<ServiceProRequest | "">("/billing/requests/latest", { params: { userId } });
+    return data || null; // 204 = never sent one
+  },
+  async listProRequests() {
+    const { data } = await jobServiceApi.get<ServiceProRequest[]>("/billing/requests");
+    return data;
+  },
+  async decideProRequest(id: number, decision: "approve" | "reject") {
+    const { data } = await jobServiceApi.post<ServiceProRequest>(`/billing/requests/${id}/${decision}`);
     return data;
   },
   async listJobs(owner: string, limit: number, activeOnly: boolean) {

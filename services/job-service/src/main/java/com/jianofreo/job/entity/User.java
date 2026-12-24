@@ -29,19 +29,11 @@ public class User {
 
     private Instant createdAt;
 
-    // Billing, written only by the Stripe webhook (through the BFF). A null plan means the free plan.
-    @Column(length = 20)
-    private String plan;
-    @Column(length = 64)
-    private String stripeCustomerId;
-    @Column(length = 64)
-    private String stripeSubscriptionId;
-    /** Stripe's subscription status: active, trialing, past_due, canceled... Pro limits apply only while active or trialing. */
-    @Column(length = 32)
-    private String subscriptionStatus;
-    private Instant planRenewsAt;
+    /** Pro limits apply until this moment. Null = never paid. Written only by BillingService. */
+    @Column(name = "plan_renews_at")
+    private Instant proUntil;
 
     public User(Integer id, String email, String passwordHash, String name, Instant createdAt) {
-        this(id, email, passwordHash, name, createdAt, null, null, null, null, null);
+        this(id, email, passwordHash, name, createdAt, null);
     }
 }

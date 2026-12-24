@@ -1,8 +1,6 @@
 import { Check } from "lucide-react";
-import { useState } from "react";
 import type { PlanLimits, PlanName } from "../interface/Usage";
 import { formatSeconds, PLAN_LABEL } from "../interface/Usage";
-import { errorMessage } from "../lib/axios";
 import { useUsage } from "../lib/usage";
 import { cn } from "../lib/utils";
 import Modal from "./Modal";
@@ -12,6 +10,8 @@ interface PlansModalProps {
   reason?: string | null;
   onClose: () => void;
   onRegister: () => void;
+  /** Opens the payment screen. */
+  onUpgrade: () => void;
 }
 
 const ORDER: PlanName[] = ["guest", "free", "pro"];
@@ -24,21 +24,8 @@ const features = (limits: PlanLimits) => [
 ];
 
 /** The three plans side by side, with the one next step that makes sense for the current plan. */
-const PlansModal = ({ reason, onClose, onRegister }: PlansModalProps) => {
-  const { usage, startCheckout, openPortal } = useUsage();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const go = (action: () => Promise<void>) => async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action(); // leaves the page on success
-    } catch (err) {
-      setError(errorMessage(err, "Could not reach the payment page"));
-      setBusy(false);
-    }
-  };
+const PlansModal = ({ reason, onClose, onRegister, onUpgrade }: PlansModalProps) => {
+  const { usage } = useUsage();
 
   const current = usage?.plan ?? "guest";
 
@@ -53,23 +40,16 @@ const PlansModal = ({ reason, onClose, onRegister }: PlansModalProps) => {
       );
     }
     if (plan !== "pro") return null;
-    if (current === "pro") {
-      return usage.billingEnabled ? (
-        <button className={cn(button, "border border-line-strong hover:bg-panel-2")} disabled={busy} onClick={go(openPortal)}>
-          Manage billing
-        </button>
-      ) : null;
-    }
     if (!usage.billingEnabled) {
-      return <p className="text-center text-xs text-ink-faint">Not available yet</p>;
+      return current === "pro" ? null : <p className="text-center text-xs text-ink-faint">Not available yet</p>;
     }
     return current === "guest" ? (
       <button className={cn(button, "bg-flow text-canvas hover:bg-flow-strong")} onClick={onRegister}>
         Sign up to upgrade
       </button>
     ) : (
-      <button className={cn(button, "bg-flow text-canvas hover:bg-flow-strong")} disabled={busy} onClick={go(startCheckout)}>
-        {busy ? "Opening checkout…" : "Upgrade to Pro"}
+      <button className={cn(button, "bg-flow text-canvas hover:bg-flow-strong")} onClick={onUpgrade}>
+        {current === "pro" ? "Add 30 days" : "Upgrade to Pro"}
       </button>
     );
   };
@@ -115,14 +95,10 @@ const PlansModal = ({ reason, onClose, onRegister }: PlansModalProps) => {
             ))}
           </div>
         )}
-        {error && <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</p>}
-        {usage?.plan === "pro" && usage.renewsAt && (
-          <p className="text-xs text-ink-faint">
-            {usage.subscriptionStatus === "active" || usage.subscriptionStatus === "trialing" ? "Renews" : "Ends"} on{" "}
-            {new Date(usage.renewsAt).toLocaleDateString()}.
-          </p>
+        {usage?.plan === "pro" && usage.proUntil && (
+          <p className="text-xs text-ink-faint">Your Pro time ends on {new Date(usage.proUntil).toLocaleDateString()}.</p>
         )}
-        <p className="text-xs text-ink-faint">Payments are handled by Stripe. You can cancel at any time.</p>
+        <p className="text-xs text-ink-faint">Pay with GCash or Maya. Pro doesn't renew by itself, so you're never charged again automatically.</p>
       </div>
     </Modal>
   );

@@ -66,19 +66,20 @@ exit
 
 Connect again, then check `docker compose version` (2.24 or newer).
 
-## 6. Stripe (optional, for the Pro plan)
+## 6. Pro payments by GCash or Maya (optional)
 
-Skip this and the site still works: everyone is a guest or on the free plan, and **Upgrade** is hidden.
+Skip this and the site still works: everyone is a guest or on the free plan. Do it after step 8, when the site is online.
 
-Do it all in **test mode** first (the toggle in the Stripe dashboard). Test mode works without verifying a business. Charging real cards needs an activated account in a [country Stripe supports](https://stripe.com/global).
+1. On the site, **sign up with the email you want as admin**. Do this first: emails are not verified, so whoever registers it first becomes the admin.
+2. Save your QR as `gcash.png` and/or `maya.png` and copy it from your PC. Everyone who opens the payment screen can see what is on it.
+   ```powershell
+   scp -i C:\path\to\tweenly.pem gcash.png maya.png ubuntu@SERVER_IP:~/tweenly/infra/payment-qr/
+   ```
+3. Set `ADMIN_EMAIL` and `PRO_PRICE_PHP` in `infra/.env`.
+4. Optional Telegram alerts: message **@BotFather**, send `/newbot` and copy the token into `TELEGRAM_BOT_TOKEN`. Send your new bot any message, open `https://api.telegram.org/botTOKEN/getUpdates` and copy `chat.id` into `TELEGRAM_CHAT_ID`.
+5. Run the start command again.
 
-1. **Product catalog -> Add product**: name `Tweenly Pro`, recurring, monthly, e.g. $9. Copy the **price id** (`price_...`).
-2. **Developers -> API keys**: copy the **secret key** (`sk_test_...`).
-3. **Developers -> Webhooks -> Add endpoint**:
-   - URL: `https://YOUR_DOMAIN/api/billing/webhook`
-   - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
-   - Copy the **signing secret** (`whsec_...`).
-4. **Settings -> Billing -> Customer portal**: activate it, and allow customers to cancel and update their payment method.
+For every payment, find the amount and reference number in your own GCash or Maya history, then approve it on `https://YOUR_DOMAIN/admin`.
 
 ## 7. Get the code and set the secrets
 
@@ -91,7 +92,7 @@ openssl rand -hex 32   # run twice: INTERNAL_KEY and AUTH_SECRET
 nano infra/.env
 ```
 
-Set `DOMAIN`, the two database URLs, `INTERNAL_KEY`, `AUTH_SECRET`, **`JOB_SERVICE_MEM_LIMIT=5g`** (the server has 8 GB), and the three Stripe values if you did step 6.
+Set `DOMAIN`, the two database URLs, `INTERNAL_KEY`, `AUTH_SECRET` and **`JOB_SERVICE_MEM_LIMIT=5g`** (the server has 8 GB). Leave the Pro payment lines empty for now.
 
 A private repo needs a GitHub token or deploy key to clone. In the database URLs, URL-encode special characters in the password.
 
@@ -110,8 +111,7 @@ Always use both `-f` files. With only the first, port 5000 is opened and default
 2. Upload a clip of a few seconds, watch the progress, download the result.
 3. Try a clip longer than 10 s, or a factor above 2x: the app explains the limit and offers the plans.
 4. Sign up: the meter switches to the free plan (3 min a day).
-5. With Stripe set up: **Upgrade to Pro**, pay with the test card `4242 4242 4242 4242` (any future date, any CVC). Back on the site the meter shows **Pro** within a few seconds. In Stripe, **Webhooks -> your endpoint** should list successful deliveries.
-6. **Settings -> Account -> Manage billing** opens Stripe's portal; cancelling there moves the account back to free at the end of the period.
+5. With Pro payments set up: from a second account, choose **Upgrade to Pro** and send any made-up number. Reject it on `/admin`.
 
 `/api/health` shows whether the services are running. It does not check the database in this setup.
 
@@ -147,8 +147,9 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml logs
 | No HTTPS certificate (caddy logs) | DuckDNS IP, `DOMAIN`, and the security group rules for 80 and 443 |
 | Site times out but Caddy is running | The security group, and that the instance still has the IP DuckDNS points to |
 | A Java service keeps restarting | The database URLs in `infra/.env`; `JOB_SERVICE_MEM_LIMIT` (5g on 8 GB) |
-| Paid, but still on Free | Stripe webhook deliveries (signature errors = wrong `STRIPE_WEBHOOK_SECRET`); `backend` logs for `billing user=` |
-| "Billing is not set up" | `STRIPE_SECRET_KEY` and `STRIPE_PRICE_PRO` in `infra/.env` |
+| Pro says "Not available yet" | `ADMIN_EMAIL` in `infra/.env`, and a file named exactly `gcash.png` or `maya.png` in `infra/payment-qr/` |
+| `/admin` says it is only for the admin | You are logged in with a different email than `ADMIN_EMAIL` |
+| No Telegram message | `backend` logs for `telegram alert failed`; send your bot a message first |
 | Disk is full | `df -h`; delete old videos in the app; `docker image prune` |
 
 The site is public: anyone can upload as a guest within the guest limits, and uploads (500 MB each at most) use your disk. Videos are never deleted automatically.

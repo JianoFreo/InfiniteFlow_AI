@@ -17,8 +17,7 @@ export const serviceUsage = (overrides: Partial<ServiceUsage> = {}): ServiceUsag
     remainingSeconds: PLANS[plan].dailySeconds,
     resetsAt: null,
     activeJobs: 0,
-    subscriptionStatus: null,
-    renewsAt: null,
+    proUntil: null,
     plans: PLANS,
     ...overrides,
   };

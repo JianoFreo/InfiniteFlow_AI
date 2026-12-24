@@ -107,12 +107,15 @@ services:
       INTERNAL_KEY: ${INTERNAL_KEY:-change-me-too}
       AUTH_SECRET: ${AUTH_SECRET:-change-me-before-going-public}
       CORS_ORIGIN: http://localhost:8080,http://localhost:5173
-      # Stripe (optional). Empty = billing off, everyone is guest or free. Use test-mode keys locally.
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      STRIPE_PRICE_PRO: ${STRIPE_PRICE_PRO:-}
-      PRO_PRICE_LABEL: ${PRO_PRICE_LABEL:-$$9 / month}
+      # Pro by GCash/Maya, approved by hand on /admin (optional). See infra/.env.example.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      PAYMENT_QR_DIR: /payment-qr
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      PRO_PRICE_PHP: ${PRO_PRICE_PHP:-499}
       APP_URL: ${APP_URL:-http://localhost:8080}
+    volumes:
+      - ./payment-qr:/payment-qr:ro
     ports:
       - "5000:5000" # exposed so `npm run dev` in frontend/ can use it too
     depends_on:

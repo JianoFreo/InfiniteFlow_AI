@@ -1,9 +1,7 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 import type { JobMode, PreprocessStep } from "../interface/Job";
 import { formatSeconds, PLAN_LABEL } from "../interface/Usage";
 import { useAuth } from "../lib/auth";
-import { errorMessage } from "../lib/axios";
 import { useUsage } from "../lib/usage";
 import { useSettings } from "../lib/settings";
 import type { ThemeChoice } from "../lib/settings";
@@ -149,24 +147,14 @@ const General = () => {
 };
 
 const PlanRow = ({ onPlans }: { onPlans: () => void }) => {
-  const { usage, openPortal } = useUsage();
-  const [error, setError] = useState<string | null>(null);
+  const { usage } = useUsage();
   if (!usage) return null;
   const hint = `${formatSeconds(usage.limits.dailySeconds)} of video a day, clips up to ${formatSeconds(usage.limits.maxClipSeconds)}, up to ${usage.limits.maxFactor}×.`;
   return (
-    <Row title={`${PLAN_LABEL[usage.plan]} plan`} hint={error ?? hint}>
-      {usage.plan === "pro" && usage.billingEnabled ? (
-        <button
-          onClick={() => openPortal().catch((err) => setError(errorMessage(err, "Could not open billing")))}
-          className="rounded-lg border border-line-strong px-3 py-1.5 text-sm hover:bg-panel-2"
-        >
-          Manage billing
-        </button>
-      ) : (
-        <button onClick={onPlans} className="rounded-lg border border-line-strong px-3 py-1.5 text-sm hover:bg-panel-2">
-          {usage.plan === "free" && usage.billingEnabled ? "Upgrade" : "See plans"}
-        </button>
-      )}
+    <Row title={`${PLAN_LABEL[usage.plan]} plan`} hint={hint}>
+      <button onClick={onPlans} className="rounded-lg border border-line-strong px-3 py-1.5 text-sm hover:bg-panel-2">
+        {usage.plan === "free" && usage.billingEnabled ? "Upgrade" : "See plans"}
+      </button>
     </Row>
   );
 };

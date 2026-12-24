@@ -5,6 +5,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import AccountMenu from "../components/AccountMenu";
 import AuthModal from "../components/AuthModal";
 import type { AuthMode } from "../components/AuthModal";
+import PaymentModal from "../components/PaymentModal";
 import PlansModal from "../components/PlansModal";
 import SettingsModal from "../components/SettingsModal";
 import UsageMeter from "../components/UsageMeter";
@@ -41,6 +42,7 @@ const Studio = () => {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   /** Null = closed. reason = the limit that was just hit, shown at the top of the dialog. */
   const [plans, setPlans] = useState<{ reason: string | null } | null>(null);
+  const [paying, setPaying] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawPage = searchParams.get("page") as Page | null;
   const jobId = Number(searchParams.get("id")) || null;
@@ -85,32 +87,6 @@ const Studio = () => {
     setPlans({ reason: reason ?? null });
     setSidebarOpen(false);
   }, []);
-
-  // Back from Stripe Checkout: ?billing=success|cancel. The webhook can take a few seconds, so poll briefly.
-  // Runs once on mount (StrictMode's second run just repeats it; the cleanup stops the first poll).
-  const billingParam = useRef(searchParams.get("billing"));
-  const setSearchParamsRef = useRef(setSearchParams);
-  setSearchParamsRef.current = setSearchParams;
-  useEffect(() => {
-    const result = billingParam.current;
-    if (!result) return;
-    setSearchParamsRef.current({ page: "upload" }, { replace: true });
-    if (result === "cancel") {
-      notify("bad", "Checkout cancelled. Nothing was charged.");
-      return;
-    }
-    notify("ok", "Thanks for subscribing. Pro limits apply as soon as the payment is confirmed.");
-    let tries = 0;
-    const timer = setInterval(async () => {
-      tries += 1;
-      const usage = await refreshUsage();
-      if (usage?.plan === "pro" || tries >= 10) {
-        clearInterval(timer);
-        if (usage?.plan === "pro") notify("ok", "You're on Pro now.");
-      }
-    }, 2000);
-    return () => clearInterval(timer);
-  }, [notify, refreshUsage]);
 
   const loadJobs = useCallback(async () => {
     const { data } = await api.get<{ jobs: Job[] }>("/api/jobs", { params: { limit: 100 } });
@@ -377,12 +353,17 @@ const Studio = () => {
         <PlansModal
           reason={plans.reason}
           onClose={() => setPlans(null)}
+          onUpgrade={() => {
+            setPlans(null);
+            setPaying(true);
+          }}
           onRegister={() => {
             setPlans(null);
             setAuthMode("register");
           }}
         />
       )}
+      {paying && <PaymentModal onClose={() => setPaying(false)} />}
       {authMode && (
         <AuthModal
           mode={authMode}

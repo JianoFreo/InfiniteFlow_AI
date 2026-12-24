@@ -8,10 +8,6 @@ interface UsageContextValue {
   /** Null until the first load (or when the server can't be reached). */
   usage: Usage | null;
   refresh: () => Promise<Usage | null>;
-  /** Sends the browser to Stripe Checkout for Pro. */
-  startCheckout: () => Promise<void>;
-  /** Sends the browser to Stripe's billing portal (change card, cancel). */
-  openPortal: () => Promise<void>;
 }
 
 const UsageContext = createContext<UsageContextValue | null>(null);
@@ -45,14 +41,6 @@ export const UsageProvider = ({ children }: { children: ReactNode }) => {
     () => ({
       usage,
       refresh,
-      startCheckout: async () => {
-        const { data } = await api.post<{ url: string }>("/api/billing/checkout");
-        window.location.assign(data.url);
-      },
-      openPortal: async () => {
-        const { data } = await api.post<{ url: string }>("/api/billing/portal");
-        window.location.assign(data.url);
-      },
     }),
     [usage, refresh],
   );

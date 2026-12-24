@@ -17,8 +17,8 @@ export interface Usage {
   /** When the oldest counted video leaves the 24-hour window. */
   resetsAt: string | null;
   activeJobs: number;
-  subscriptionStatus: string | null;
-  renewsAt: string | null;
+  /** When paid Pro time ends (or ended). Null when the account never paid. */
+  proUntil: string | null;
   plans: Record<PlanName, PlanLimits>;
   billingEnabled: boolean;
   proPriceLabel: string;

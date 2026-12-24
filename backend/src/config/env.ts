@@ -21,13 +21,18 @@ export const ENV = {
   // so req.ip is the visitor's real address. Guests are rate limited by it.
   TRUST_PROXY: process.env.TRUST_PROXY ?? "loopback, linklocal, uniquelocal",
 
-  // Stripe. Leave these empty and billing is simply off (everyone is guest or free).
-  STRIPE_SECRET_KEY: optional(process.env.STRIPE_SECRET_KEY),
-  STRIPE_WEBHOOK_SECRET: optional(process.env.STRIPE_WEBHOOK_SECRET),
-  /** The monthly Price of the Pro plan (price_...), created in the Stripe dashboard. */
-  STRIPE_PRICE_PRO: optional(process.env.STRIPE_PRICE_PRO),
-  /** What the Pro card says. Display only: Stripe charges whatever the Price above says. */
-  PRO_PRICE_LABEL: optional(process.env.PRO_PRICE_LABEL) ?? "$9 / month",
-  /** Public address of the site, where Stripe sends people back after checkout. */
+  // Paying for Pro by GCash or Maya, approved by hand. Off until ADMIN_EMAIL is set and there is a QR image.
+  /** The account that may open /admin. Register it BEFORE setting this: emails are not verified. */
+  ADMIN_EMAIL: optional(process.env.ADMIN_EMAIL)?.toLowerCase(),
+  /** Folder with gcash.png and/or maya.png (or .jpg, .jpeg, .webp). */
+  PAYMENT_QR_DIR: optional(process.env.PAYMENT_QR_DIR) ?? "../infra/payment-qr",
+  /** Optional: a message to the admin for every new payment. */
+  TELEGRAM_BOT_TOKEN: optional(process.env.TELEGRAM_BOT_TOKEN),
+  TELEGRAM_CHAT_ID: optional(process.env.TELEGRAM_CHAT_ID),
+  /** What 30 days of Pro cost, in pesos. This is the amount people are asked to send. */
+  PRO_PRICE_PHP: Number(optional(process.env.PRO_PRICE_PHP) ?? 499),
+  /** Public address of the site, used for the link in admin alerts. */
   APP_URL: (process.env.APP_URL ?? "http://localhost:8080").replace(/\/+$/, ""),
 };
+
+if (!(ENV.PRO_PRICE_PHP > 0)) throw new Error("PRO_PRICE_PHP must be a number above 0, e.g. 499");

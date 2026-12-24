@@ -19,7 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -28,7 +27,7 @@ import java.util.function.Function;
  *
  *   guest (no account)  -> tiny, and counted per IP as well, so clearing the browser does not reset it
  *   free account        -> a bit more
- *   pro (Stripe)        -> much more, still capped
+ *   pro (paid)          -> much more, still capped
  *
  * Jobs that FAILED on our side are not counted. Cancelled ones are: the CPU was already spent.
  */
@@ -38,7 +37,6 @@ public class QuotaService {
 
     static final Duration WINDOW = Duration.ofHours(24);
     static final List<JobStatus> ACTIVE = List.of(JobStatus.QUEUED, JobStatus.PROCESSING, JobStatus.MERGING);
-    private static final Set<String> PAYING = Set.of("active", "trialing");
 
     public static final String TOO_MANY_RUNNING = "too_many_running";
     public static final String PLAN_LIMIT = "plan_limit";
@@ -48,9 +46,13 @@ public class QuotaService {
     private final UserRepository userRepository;
     private final PlanProperties plans;
 
-    /** Pro limits apply only while Stripe says the subscription is paid up. */
+    /** Pro limits apply only while there is paid time left. */
+    static boolean isPro(User user) {
+        return user.getProUntil() != null && user.getProUntil().isAfter(Instant.now());
+    }
+
     public static Plan planOf(User user) {
-        return "pro".equals(user.getPlan()) && PAYING.contains(user.getSubscriptionStatus()) ? Plan.PRO : Plan.FREE;
+        return isPro(user) ? Plan.PRO : Plan.FREE;
     }
 
     public Plan planFor(String ownerId) {
@@ -74,8 +76,7 @@ public class QuotaService {
                 Math.max(0, limits.dailySeconds() - used.seconds()),
                 used.oldest() == null ? null : used.oldest().plus(WINDOW),
                 (int) jobRepository.countByOwnerIdAndStatusIn(ownerId, ACTIVE),
-                user == null ? null : user.getSubscriptionStatus(),
-                user == null ? null : user.getPlanRenewsAt(),
+                user == null ? null : user.getProUntil(),
                 all);
     }
 

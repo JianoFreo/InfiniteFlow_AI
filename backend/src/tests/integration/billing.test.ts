@@ -1,156 +1,140 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { AxiosError, AxiosHeaders } from "axios";
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Stripe test settings must exist before the app (and its ENV) is imported.
-process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
-process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_dummy";
-process.env.STRIPE_PRICE_PRO = "price_pro";
-process.env.APP_URL = "https://app.example";
+// Settings must exist before the app (and its ENV) is imported. Only GCash has a QR here.
+const qrDir = mkdtempSync(path.join(tmpdir(), "tweenly-qr-"));
+writeFileSync(path.join(qrDir, "gcash.png"), "fake-image");
+process.env.PAYMENT_QR_DIR = qrDir;
+process.env.ADMIN_EMAIL = "Owner@Tweenly.co";
+process.env.PRO_PRICE_PHP = "499";
+process.env.TELEGRAM_BOT_TOKEN = "";
 
 vi.mock("../../clients/jobService.client.js", () => ({
-  jobService: { usage: vi.fn(), updateBilling: vi.fn(), getUser: vi.fn(), health: vi.fn() },
+  jobService: {
+    usage: vi.fn(),
+    health: vi.fn(),
+    createProRequest: vi.fn(),
+    latestProRequest: vi.fn(),
+    listProRequests: vi.fn(),
+    decideProRequest: vi.fn(),
+  },
 }));
 
 const { jobService } = await import("../../clients/jobService.client.js");
-const { stripe } = await import("../../services/billing/stripe.js");
 const { createApp } = await import("../../app.js");
 const { serviceUsage } = await import("../helper/fixtures.js");
 const { signToken } = await import("../../utils/token.js");
 
 const app = createApp();
 const GUEST = "test-guest-id-0001";
-const token = signToken({ id: 4, email: "a@b.co", name: null });
+const bearer = (email: string) => `Bearer ${signToken({ id: 4, email, name: null })}`;
+const USER = bearer("a@b.co");
+const ADMIN = bearer("owner@tweenly.co");
 
-/** A webhook body signed the way Stripe signs it. */
-const signed = (event: object) => {
-  const payload = JSON.stringify(event);
-  const header = stripe().webhooks.generateTestHeaderString({ payload, secret: "whsec_test_dummy" });
-  return request(app)
-    .post("/api/billing/webhook")
-    .set("Content-Type", "application/json")
-    .set("Stripe-Signature", header)
-    .send(payload);
+const proRequest = {
+  id: 1,
+  userId: 4,
+  email: "a@b.co",
+  method: "gcash" as const,
+  reference: "1234567890123",
+  amount: 49_900,
+  days: 30,
+  status: "pending" as const,
+  createdAt: "2026-12-25T10:00:00Z",
+  decidedAt: null,
 };
 
-const subscription = (status: string, priceId = "price_pro") => ({
-  id: "sub_1",
-  object: "subscription",
-  customer: "cus_1",
-  status,
-  metadata: { userId: "4" },
-  items: { data: [{ price: { id: priceId }, current_period_end: 1_800_000_000 }] },
-});
-
 beforeEach(() => {
-  vi.clearAllMocks();
-  vi.restoreAllMocks();
+  vi.resetAllMocks();
 });
+afterAll(() => rmSync(qrDir, { recursive: true, force: true }));
 
 describe("GET /api/usage", () => {
-  it("returns the caller's usage with billing switched on", async () => {
+  it("returns the caller's usage with billing switched on and the real price", async () => {
     vi.mocked(jobService.usage).mockResolvedValue(serviceUsage());
     const res = await request(app).get("/api/usage").set("X-Guest-Id", GUEST);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ plan: "guest", billingEnabled: true, remainingSeconds: 30 });
+    expect(res.body).toMatchObject({ plan: "guest", billingEnabled: true, remainingSeconds: 30, proPriceLabel: "₱499 / 30 days" });
     expect(vi.mocked(jobService.usage).mock.calls[0]![0]).toBe(`g:${GUEST}`);
   });
 });
 
-describe("Stripe webhook", () => {
-  it("rejects a body that Stripe did not sign", async () => {
-    const res = await request(app)
-      .post("/api/billing/webhook")
-      .set("Content-Type", "application/json")
-      .set("Stripe-Signature", "t=1,v1=forged")
-      .send(JSON.stringify({ type: "customer.subscription.updated" }));
-    expect(res.status).toBe(400);
-    expect(jobService.updateBilling).not.toHaveBeenCalled();
+describe("paying for Pro", () => {
+  const pay = (body: object) => request(app).post("/api/billing/requests").set("Authorization", USER).send(body);
+
+  it("sends guests to sign up first, and doesn't show them the QR", async () => {
+    expect((await request(app).get("/api/billing/payment").set("X-Guest-Id", GUEST)).status).toBe(401);
+    expect((await request(app).post("/api/billing/requests").set("X-Guest-Id", GUEST).send({})).status).toBe(401);
   });
 
-  it("re-reads the subscription and stores Pro for an active one", async () => {
-    vi.spyOn(stripe().subscriptions, "retrieve").mockResolvedValue(subscription("active") as never);
-    const res = await signed({ id: "evt_1", type: "customer.subscription.updated", data: { object: subscription("active") } });
-
+  it("offers only the methods that have a QR image", async () => {
+    vi.mocked(jobService.latestProRequest).mockResolvedValue(null);
+    const res = await request(app).get("/api/billing/payment").set("Authorization", USER);
     expect(res.status).toBe(200);
-    expect(jobService.updateBilling).toHaveBeenCalledWith(4, {
-      stripeCustomerId: "cus_1",
-      stripeSubscriptionId: "sub_1",
-      status: "active",
-      plan: "pro",
-      renewsAt: new Date(1_800_000_000 * 1000).toISOString(),
+    expect(res.body).toEqual({
+      priceLabel: "₱499 / 30 days",
+      methods: [{ id: "gcash", label: "GCash", qr: `data:image/png;base64,${Buffer.from("fake-image").toString("base64")}` }],
+      latest: null,
     });
   });
 
-  it("uses Stripe's current state, not the event's (events can arrive out of order)", async () => {
-    vi.spyOn(stripe().subscriptions, "retrieve").mockResolvedValue(subscription("canceled") as never);
-    await signed({ id: "evt_2", type: "customer.subscription.updated", data: { object: subscription("active") } });
-    expect(vi.mocked(jobService.updateBilling).mock.calls[0]![1]).toMatchObject({ plan: "free", status: "canceled" });
-  });
-
-  it("links a finished checkout to the account in client_reference_id", async () => {
-    const retrieve = vi.spyOn(stripe().subscriptions, "retrieve").mockResolvedValue(subscription("active") as never);
-    await signed({
-      id: "evt_3",
-      type: "checkout.session.completed",
-      data: { object: { object: "checkout.session", mode: "subscription", subscription: "sub_1", client_reference_id: "4" } },
+  it("files the request under the logged-in account at the server's price", async () => {
+    vi.mocked(jobService.createProRequest).mockResolvedValue(proRequest);
+    const res = await pay({ method: "gcash", reference: "1234 567 890123", userId: 99, amount: 1, days: 366 });
+    expect(res.status).toBe(201);
+    expect(jobService.createProRequest).toHaveBeenCalledWith({
+      userId: 4,
+      method: "gcash",
+      reference: "1234567890123",
+      amount: 49_900,
+      days: 30,
     });
-    expect(retrieve).toHaveBeenCalledWith("sub_1");
-    expect(jobService.updateBilling).toHaveBeenCalledWith(4, expect.objectContaining({ plan: "pro" }));
   });
 
-  it("asks Stripe to retry when saving fails", async () => {
-    vi.spyOn(stripe().subscriptions, "retrieve").mockResolvedValue(subscription("active") as never);
-    vi.mocked(jobService.updateBilling).mockRejectedValue(new Error("job-service down"));
-    const res = await signed({ id: "evt_4", type: "customer.subscription.created", data: { object: subscription("active") } });
-    expect(res.status).toBe(500);
+  it("refuses a missing method or a bad reference number", async () => {
+    for (const body of [{}, { method: "maya", reference: "1234567890123" }, { method: "gcash" }, { method: "gcash", reference: "12<b>" }]) {
+      expect((await pay(body)).status).toBe(400);
+    }
+    expect(jobService.createProRequest).not.toHaveBeenCalled();
   });
 
-  it("acknowledges events it does not need", async () => {
-    const res = await signed({ id: "evt_5", type: "invoice.paid", data: { object: {} } });
-    expect(res.status).toBe(200);
-    expect(jobService.updateBilling).not.toHaveBeenCalled();
+  it("passes on why job-service refused it", async () => {
+    const config = { headers: new AxiosHeaders() };
+    vi.mocked(jobService.createProRequest).mockRejectedValue(
+      new AxiosError("409", undefined, config, null, { status: 409, statusText: "", headers: {}, config, data: { message: "already used" } }),
+    );
+    const res = await pay({ method: "gcash", reference: "1234567890123" });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe("already used");
   });
 });
 
-describe("checkout and portal", () => {
-  it("sends guests to sign up first", async () => {
-    const res = await request(app).post("/api/billing/checkout").set("X-Guest-Id", GUEST);
-    expect(res.status).toBe(401);
+describe("admin", () => {
+  const routes = [
+    ["get", "/api/admin/pro-requests"],
+    ["post", "/api/admin/pro-requests/1/approve"],
+    ["post", "/api/admin/pro-requests/1/reject"],
+  ] as const;
+
+  it.each(routes)("%s %s is closed to guests, other accounts and forged tokens", async (method, url) => {
+    expect((await request(app)[method](url)).status).toBe(401);
+    expect((await request(app)[method](url).set("X-Guest-Id", GUEST)).status).toBe(401);
+    expect((await request(app)[method](url).set("Authorization", USER)).status).toBe(403);
+    expect((await request(app)[method](url).set("Authorization", `${ADMIN}x`)).status).toBe(401);
+    expect(jobService.listProRequests).not.toHaveBeenCalled();
+    expect(jobService.decideProRequest).not.toHaveBeenCalled();
   });
 
-  it("creates a subscription checkout tied to the account", async () => {
-    vi.mocked(jobService.getUser).mockResolvedValue({ id: 4, email: "a@b.co", name: null, plan: "free", stripeCustomerId: null });
-    const create = vi
-      .spyOn(stripe().checkout.sessions, "create")
-      .mockResolvedValue({ url: "https://checkout.stripe.com/x" } as never);
-
-    const res = await request(app).post("/api/billing/checkout").set("Authorization", `Bearer ${token}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body.url).toBe("https://checkout.stripe.com/x");
-    expect(create.mock.calls[0]![0]).toMatchObject({
-      mode: "subscription",
-      line_items: [{ price: "price_pro", quantity: 1 }],
-      customer_email: "a@b.co",
-      client_reference_id: "4",
-      subscription_data: { metadata: { userId: "4" } },
-      success_url: "https://app.example/interpolate?billing=success",
-    });
-  });
-
-  it("does not sell Pro twice", async () => {
-    vi.mocked(jobService.getUser).mockResolvedValue({ id: 4, email: "a@b.co", name: null, plan: "pro", stripeCustomerId: "cus_1" });
-    const res = await request(app).post("/api/billing/checkout").set("Authorization", `Bearer ${token}`);
-    expect(res.status).toBe(409);
-  });
-
-  it("opens the billing portal for a customer", async () => {
-    vi.mocked(jobService.getUser).mockResolvedValue({ id: 4, email: "a@b.co", name: null, plan: "pro", stripeCustomerId: "cus_1" });
-    const portal = vi
-      .spyOn(stripe().billingPortal.sessions, "create")
-      .mockResolvedValue({ url: "https://billing.stripe.com/p" } as never);
-    const res = await request(app).post("/api/billing/portal").set("Authorization", `Bearer ${token}`);
-    expect(res.body.url).toBe("https://billing.stripe.com/p");
-    expect(portal).toHaveBeenCalledWith({ customer: "cus_1", return_url: "https://app.example/interpolate" });
+  it("lists, approves and rejects", async () => {
+    vi.mocked(jobService.listProRequests).mockResolvedValue([proRequest]);
+    vi.mocked(jobService.decideProRequest).mockResolvedValue({ ...proRequest, status: "approved" });
+    expect((await request(app).get(routes[0][1]).set("Authorization", ADMIN)).body.requests).toHaveLength(1);
+    expect((await request(app).post(routes[1][1]).set("Authorization", ADMIN)).body.request.status).toBe("approved");
+    await request(app).post(routes[2][1]).set("Authorization", ADMIN);
+    expect(vi.mocked(jobService.decideProRequest).mock.calls).toEqual([[1, "approve"], [1, "reject"]]);
   });
 });

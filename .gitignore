@@ -27,3 +27,7 @@ target/
 
 # Spring secrets (DB_URL etc.)
 env.properties
+
+# Your GCash/Maya QR images: they show your name or number
+infra/payment-qr/*
+!infra/payment-qr/.gitkeep

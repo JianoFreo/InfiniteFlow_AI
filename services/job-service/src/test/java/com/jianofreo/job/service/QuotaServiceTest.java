@@ -45,10 +45,9 @@ class QuotaServiceTest {
                 .thenReturn(ms > 0 ? Instant.now().minusSeconds(3600) : null);
     }
 
-    private void account(int id, String plan, String status) {
+    private void account(int id, Instant proUntil) {
         User user = new User(id, "a@b.co", "hash", null, Instant.now());
-        user.setPlan(plan);
-        user.setSubscriptionStatus(status);
+        user.setProUntil(proUntil);
         when(users.findById(id)).thenReturn(Optional.of(user));
     }
 
@@ -103,7 +102,7 @@ class QuotaServiceTest {
 
     @Test
     void accountsAreNotLimitedByIp() {
-        account(4, null, null);
+        account(4, null);
         ownerUsedMs("u:4", 0);
         when(jobs.sumGuestDurationMsByClientSince(any(), any(), any())).thenReturn(999_000L);
         assertThatCode(() -> quota.checkRequest("u:4", "ip-hash", 4)).doesNotThrowAnyException();
@@ -112,7 +111,7 @@ class QuotaServiceTest {
 
     @Test
     void aPaidProAccountGetsProLimits() {
-        account(4, "pro", "active");
+        account(4, Instant.now().plusSeconds(3600));
         ownerUsedMs("u:4", 600_000); // 10 min used, Pro has 30
         assertThatCode(() -> quota.checkRequest("u:4", null, 8)).doesNotThrowAnyException();
         assertThatCode(() -> quota.checkVideo("u:4", null, 120_000)).doesNotThrowAnyException();
@@ -126,15 +125,15 @@ class QuotaServiceTest {
     }
 
     @Test
-    void aProAccountThatStoppedPayingFallsBackToFree() {
-        account(4, "pro", "past_due");
+    void aProAccountWhosePaidTimeRanOutFallsBackToFree() {
+        account(4, Instant.now().minusSeconds(1));
         assertThat(quota.planFor("u:4")).isEqualTo(PlanProperties.Plan.FREE);
         assertRejected(() -> quota.checkRequest("u:4", null, 8), HttpStatus.FORBIDDEN, QuotaService.PLAN_LIMIT, "Upgrade to Pro");
     }
 
     @Test
     void proIsStillCapped() {
-        account(4, "pro", "active");
+        account(4, Instant.now().plusSeconds(3600));
         ownerUsedMs("u:4", 1_800_000);
         assertRejected(() -> quota.checkRequest("u:4", null, 2), HttpStatus.TOO_MANY_REQUESTS, QuotaService.QUOTA_EXCEEDED, "30 min");
     }

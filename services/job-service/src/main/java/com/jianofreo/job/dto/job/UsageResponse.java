@@ -21,9 +21,8 @@ public class UsageResponse {
     /** When the oldest counted video leaves the 24-hour window. Null when nothing is counted. */
     private Instant resetsAt;
     private int activeJobs;
-    /** Stripe's status for an account with a subscription, else null. */
-    private String subscriptionStatus;
-    private Instant renewsAt;
+    /** When paid Pro time ends (or ended). Null when the account never paid. */
+    private Instant proUntil;
     /** Every plan in order: guest, free, pro. */
     private Map<String, PlanLimits> plans;
 }

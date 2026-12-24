@@ -49,7 +49,7 @@ services:
       INTERNAL_KEY: ${INTERNAL_KEY:?Set INTERNAL_KEY in infra/.env}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in infra/.env}
       CORS_ORIGIN: https://${DOMAIN:?Set DOMAIN in infra/.env}
-      # Where Stripe sends people back after checkout
+      # Used for the /admin link in Telegram alerts
       APP_URL: https://${DOMAIN:?Set DOMAIN in infra/.env}
     logging: *logging
 
