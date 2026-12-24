@@ -36,6 +36,37 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
     @Query("select min(j.createdAt) from Job j where j.clientKey = :key and j.ownerId like 'g:%' and j.createdAt > :since and j.status <> :excluded")
     Instant oldestGuestByClientSince(@Param("key") String key, @Param("since") Instant since, @Param("excluded") JobStatus excluded);
 
+    // ---- admin dashboard
+
+    interface DailyJobs {
+        String getDay();
+
+        long getTotal();
+
+        long getFailed();
+    }
+
+    interface OwnerJobs {
+        String getOwnerId();
+
+        long getTotal();
+
+        Instant getLastAt();
+    }
+
+    @Query(nativeQuery = true, value = """
+            select to_char(created_at at time zone :zone, 'YYYY-MM-DD') as "day", count(*) as "total",
+                   count(*) filter (where status = 'FAILED') as "failed"
+            from jobs where created_at >= :since group by 1""")
+    List<DailyJobs> countPerDay(@Param("since") Instant since, @Param("zone") String zone);
+
+    @Query("select j.ownerId as ownerId, count(j) as total, max(j.createdAt) as lastAt from Job j where j.ownerId in :owners group by j.ownerId")
+    List<OwnerJobs> countPerOwner(@Param("owners") Collection<String> owners);
+
+    long countByStatusIn(Collection<JobStatus> statuses);
+
+    List<Job> findTop100ByOrderByIdDesc();
+
     /** Guest to account: every job of the guest browser becomes the account's. Returns how many moved. */
     @Modifying
     @Transactional

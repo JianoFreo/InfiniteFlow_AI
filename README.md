@@ -50,7 +50,7 @@ Hand-written optical-flow engine powered by **Python + NumPy**. No pretrained mo
 3. Watch the progress, then preview and download the result.
 4. Every video becomes an entry in the sidebar history, like chats in ChatGPT.
 
-**Plans and limits.** Like an AI product, every plan has a daily allowance. Usage is counted in seconds of source video over a rolling 24 hours (failed jobs don't count, cancelled ones do). A guest keeps the history in that browser and is also counted per network address, so clearing the browser doesn't reset the allowance. Signing up keeps the history on every device and moves the guest videos into the account. **Pro** is prepaid by GCash or Maya: people scan a QR, send the reference number, and the admin approves it on `/admin`. One payment buys 30 days of much higher, still capped, limits.
+**Plans and limits.** Like an AI product, every plan has a daily allowance. Usage is counted in seconds of source video over a rolling 24 hours (failed jobs don't count, cancelled ones do). A guest keeps the history in that browser and is also counted per network address, so clearing the browser doesn't reset the allowance. Signing up keeps the history on every device and moves the guest videos into the account. **Pro** is prepaid by GCash or Maya: people scan a QR, send the reference number, and the admin approves it on `/admin`. The admin has its own login (`ADMIN_EMAIL` and `ADMIN_PASSWORD`) and dashboard, and is not a user. One payment buys 30 days of much higher, still capped, limits.
 
 | Plan | Per day | Longest clip | Highest factor | At once |
 | --- | --- | --- | --- | --- |
@@ -228,6 +228,8 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 | `GET` | `/api/usage` | The caller's plan, today's usage and every plan's limits |
 | `GET` | `/api/billing/payment` | Account only: price, QR codes and the last payment's status |
 | `POST` | `/api/billing/requests` | Account only: `{method, reference}` of a GCash or Maya payment |
+| `POST` | `/api/admin/login` | The admin's own login. A user's token never opens the routes below |
+| `GET` | `/api/admin/overview`, `/users`, `/videos` | Admin only: dashboard numbers, accounts, recent videos |
 | `GET` | `/api/admin/pro-requests` | Admin only: payments waiting, then recent decisions |
 | `POST` | `/api/admin/pro-requests/{id}/approve` or `/reject` | Admin only |
 | `GET` | `/api/health` | Status of every dependency |

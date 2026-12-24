@@ -95,6 +95,7 @@ services:
       CORS_ORIGIN: http://localhost:8080,http://localhost:5173
       # Pro by GCash/Maya, approved by hand on /admin (optional). See infra/.env.example.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       PAYMENT_QR_DIR: /payment-qr
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}

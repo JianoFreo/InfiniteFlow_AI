@@ -10,6 +10,7 @@ const qrDir = mkdtempSync(path.join(tmpdir(), "tweenly-qr-"));
 writeFileSync(path.join(qrDir, "gcash.png"), "fake-image");
 process.env.PAYMENT_QR_DIR = qrDir;
 process.env.ADMIN_EMAIL = "Owner@Tweenly.co";
+process.env.ADMIN_PASSWORD = "a-long-admin-password";
 process.env.PRO_PRICE_PHP = "499";
 process.env.TELEGRAM_BOT_TOKEN = "";
 process.env.BREVO_API_KEY = "";
@@ -20,8 +21,6 @@ vi.mock("../../clients/jobService.client.js", () => ({
     health: vi.fn(),
     createProRequest: vi.fn(),
     latestProRequest: vi.fn(),
-    listProRequests: vi.fn(),
-    decideProRequest: vi.fn(),
   },
 }));
 
@@ -34,7 +33,6 @@ const app = createApp();
 const GUEST = "test-guest-id-0001";
 const bearer = (email: string) => `Bearer ${signToken({ id: 4, email, name: null })}`;
 const USER = bearer("a@b.co");
-const ADMIN = bearer("owner@tweenly.co");
 
 const proRequest = {
   id: 1,
@@ -111,31 +109,5 @@ describe("paying for Pro", () => {
     const res = await pay({ method: "gcash", reference: "1234567890123" });
     expect(res.status).toBe(409);
     expect(res.body.message).toBe("already used");
-  });
-});
-
-describe("admin", () => {
-  const routes = [
-    ["get", "/api/admin/pro-requests"],
-    ["post", "/api/admin/pro-requests/1/approve"],
-    ["post", "/api/admin/pro-requests/1/reject"],
-  ] as const;
-
-  it.each(routes)("%s %s is closed to guests, other accounts and forged tokens", async (method, url) => {
-    expect((await request(app)[method](url)).status).toBe(401);
-    expect((await request(app)[method](url).set("X-Guest-Id", GUEST)).status).toBe(401);
-    expect((await request(app)[method](url).set("Authorization", USER)).status).toBe(403);
-    expect((await request(app)[method](url).set("Authorization", `${ADMIN}x`)).status).toBe(401);
-    expect(jobService.listProRequests).not.toHaveBeenCalled();
-    expect(jobService.decideProRequest).not.toHaveBeenCalled();
-  });
-
-  it("lists, approves and rejects", async () => {
-    vi.mocked(jobService.listProRequests).mockResolvedValue([proRequest]);
-    vi.mocked(jobService.decideProRequest).mockResolvedValue({ ...proRequest, status: "approved" });
-    expect((await request(app).get(routes[0][1]).set("Authorization", ADMIN)).body.requests).toHaveLength(1);
-    expect((await request(app).post(routes[1][1]).set("Authorization", ADMIN)).body.request.status).toBe("approved");
-    await request(app).post(routes[2][1]).set("Authorization", ADMIN);
-    expect(vi.mocked(jobService.decideProRequest).mock.calls).toEqual([[1, "approve"], [1, "reject"]]);
   });
 });

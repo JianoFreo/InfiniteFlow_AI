@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { ENV } from "../../config/env.js";
 import type { PayMethod } from "../../clients/jobService.client.js";
+import { adminEnabled } from "../admin/adminLogin.js";
 
 /**
  * Pro is paid by hand: people scan the owner's GCash or Maya QR, send the reference number, and the admin
@@ -23,7 +24,7 @@ const qrFile = (method: PayMethod) =>
 export const payMethods = () => (Object.keys(LABELS) as PayMethod[]).filter((method) => qrFile(method));
 
 /** Off until there is a QR to pay and somebody who can approve. */
-export const billingEnabled = () => Boolean(ENV.ADMIN_EMAIL) && payMethods().length > 0;
+export const billingEnabled = () => adminEnabled() && payMethods().length > 0;
 
 export const proPriceLabel = () => `₱${ENV.PRO_PRICE_PHP.toLocaleString("en-US")} / ${PRO_DAYS} days`;
 

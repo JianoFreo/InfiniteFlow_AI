@@ -70,12 +70,12 @@ Connect again, then check `docker compose version` (2.24 or newer).
 
 Skip this and the site still works: everyone is a guest or on the free plan. Do it after step 8, when the site is online.
 
-1. On the site, **sign up with the email you want as admin**. Do this first: emails are not verified, so whoever registers it first becomes the admin.
+1. In `infra/.env`, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters). This is the login for `/admin`. It is not a Tweenly account, so don't sign up with it.
 2. Save your QR as `gcash.png` and/or `maya.png` and copy it from your PC. Everyone who opens the payment screen can see what is on it.
    ```powershell
    scp -i C:\path\to\tweenly.pem gcash.png maya.png ubuntu@SERVER_IP:~/tweenly/infra/payment-qr/
    ```
-3. Set `ADMIN_EMAIL` and `PRO_PRICE_PHP` in `infra/.env`.
+3. Set `PRO_PRICE_PHP` in `infra/.env`.
 4. Optional Telegram alerts: message **@BotFather**, send `/newbot` and copy the token into `TELEGRAM_BOT_TOKEN`. Send your new bot any message, open `https://api.telegram.org/botTOKEN/getUpdates` and copy `chat.id` into `TELEGRAM_CHAT_ID`.
 5. Optional email alerts to `ADMIN_EMAIL`: in **Brevo**, verify a sender address and create an API key. Put them in `EMAIL_FROM` and `BREVO_API_KEY`.
 6. Run the start command again.
@@ -112,7 +112,7 @@ Always use both `-f` files. With only the first, port 5000 is opened and default
 2. Upload a clip of a few seconds, watch the progress, download the result.
 3. Try a clip longer than 10 s, or a factor above 2x: the app explains the limit and offers the plans.
 4. Sign up: the meter switches to the free plan (3 min a day).
-5. With Pro payments set up: from a second account, choose **Upgrade to Pro** and send any made-up number. Reject it on `/admin`.
+5. With Pro payments set up: from a normal account, choose **Upgrade to Pro** and send any made-up number. Reject it on `/admin`.
 
 `/api/health` shows whether the services are running. It does not check the database in this setup.
 
@@ -148,8 +148,8 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml logs
 | No HTTPS certificate (caddy logs) | DuckDNS IP, `DOMAIN`, and the security group rules for 80 and 443 |
 | Site times out but Caddy is running | The security group, and that the instance still has the IP DuckDNS points to |
 | A Java service keeps restarting | The database URLs in `infra/.env`; `JOB_SERVICE_MEM_LIMIT` (5g on 8 GB) |
-| Pro says "Not available yet" | `ADMIN_EMAIL` in `infra/.env`, and a file named exactly `gcash.png` or `maya.png` in `infra/payment-qr/` |
-| `/admin` says it is only for the admin | You are logged in with a different email than `ADMIN_EMAIL` |
+| Pro says "Not available yet" | `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `infra/.env`, and a file named exactly `gcash.png` or `maya.png` in `infra/payment-qr/` |
+| `/admin` says the login is off | `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in `infra/.env`, then the start command again |
 | No Telegram message | `backend` logs for `telegram alert failed`; send your bot a message first |
 | No email alert | `backend` logs for `[email]`: usually a wrong `BREVO_API_KEY`, an unverified `EMAIL_FROM`, or an IP address Brevo blocked. Check spam too |
 | Disk is full | `df -h`; delete old videos in the app; `docker image prune` |

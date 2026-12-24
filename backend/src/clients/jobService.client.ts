@@ -46,6 +46,39 @@ export interface ServiceProRequest {
   decidedAt: string | null;
 }
 
+/** The admin dashboard. Money is in centavos; the last day is today. */
+export interface ServiceOverview {
+  users: number;
+  proUsers: number;
+  processing: number;
+  pendingPayments: number;
+  days: { date: string; videos: number; failed: number; signups: number; revenue: number }[];
+}
+
+export interface ServiceAdminUser {
+  id: number;
+  email: string;
+  name: string | null;
+  plan: "free" | "pro";
+  proUntil: string | null;
+  createdAt: string | null;
+  videos: number;
+  lastVideoAt: string | null;
+}
+
+export interface ServiceAdminJob {
+  id: number;
+  fileName: string | null;
+  /** Null for a guest. */
+  email: string | null;
+  status: string;
+  progress: number | null;
+  factor: number;
+  durationMs: number | null;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
 /** job-service (Spring Boot): owns job state. The BFF never touches its database directly. */
 export const jobServiceApi = axios.create({ baseURL: ENV.JOB_SERVICE_URL, timeout: 15_000 });
 
@@ -79,6 +112,18 @@ export const jobService = {
   },
   async decideProRequest(id: number, decision: "approve" | "reject") {
     const { data } = await jobServiceApi.post<ServiceProRequest>(`/billing/requests/${id}/${decision}`);
+    return data;
+  },
+  async adminOverview() {
+    const { data } = await jobServiceApi.get<ServiceOverview>("/admin/overview");
+    return data;
+  },
+  async adminUsers(search: string) {
+    const { data } = await jobServiceApi.get<ServiceAdminUser[]>("/admin/users", { params: { search } });
+    return data;
+  },
+  async adminJobs() {
+    const { data } = await jobServiceApi.get<ServiceAdminJob[]>("/admin/jobs");
     return data;
   },
   async listJobs(owner: string, limit: number, activeOnly: boolean) {
