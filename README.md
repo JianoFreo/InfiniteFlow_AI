@@ -244,6 +244,8 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 
 ## Run it
 
+The databases are on Neon: create `jobs_db` and `media_db` there, copy `infra/.env.example` to `infra/.env` and set `JOBS_DB_URL` and `MEDIA_DB_URL`.
+
 ```bash
 docker compose -f infra/docker-compose.yml up --build      # app: http://localhost:8080/interpolate, landing page: http://localhost:8080/docs
 ```

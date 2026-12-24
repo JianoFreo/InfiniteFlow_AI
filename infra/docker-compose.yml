@@ -13,37 +13,24 @@
 # Old project name, kept on purpose: renaming it makes Docker start with new, empty volumes.
 name: infiniteflow
 
-x-db-env: &db-credentials
-  POSTGRES_USER: app
-  POSTGRES_PASSWORD: app
+# The databases are on Neon, on your PC and on the server. Let Neon sleep when nobody uses the app
+# (the free plan has limited compute hours).
+x-neon: &neon
+  # The Docker health check runs every 5 s. Without this it would query the database each time.
+  MANAGEMENT_HEALTH_DB_ENABLED: "false"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "0"
+  SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "60000"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      <<: *db-credentials
-      POSTGRES_DB: postgres
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
-    healthcheck:
-      # -h 127.0.0.1: check over TCP. During first-time init Postgres runs a socket-only temp server
-      # that would pass a socket check before the real server is up.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d jobs_db && pg_isready -h 127.0.0.1 -U app -d media_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
   media-service:
     build: ../services/media-service
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/media_db?user=app&password=app
+      <<: *neon
+      DB_URL: ${MEDIA_DB_URL:?Set MEDIA_DB_URL in infra/.env}
       FILE_ROOT: /data
     volumes:
       - data:/data
-    depends_on:
-      postgres:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
       interval: 5s
@@ -56,7 +43,8 @@ services:
       context: ../services          # needs both job-service/ (Java) and interpolation-engine/ (Python)
       dockerfile: job-service/Dockerfile
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/jobs_db?user=app&password=app
+      <<: *neon
+      DB_URL: ${JOBS_DB_URL:?Set JOBS_DB_URL in infra/.env}
       MEDIA_SERVICE_URL: http://media-service:8082
       FILE_ROOT: /data
       CHUNK_SECONDS: "2"
@@ -86,8 +74,6 @@ services:
     volumes:
       - data:/data
     depends_on:
-      postgres:
-        condition: service_healthy
       media-service:
         condition: service_healthy
     healthcheck:
@@ -137,5 +123,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:
   data:
