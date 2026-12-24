@@ -108,7 +108,7 @@ public class MediaService {
 
         String fileName = request.getOutputFileName() != null && !request.getOutputFileName().isBlank()
                 ? cleanFileName(request.getOutputFileName())
-                : "infiniteflow_" + request.getJobId() + ".mp4";
+                : "tweenly_" + request.getJobId() + ".mp4";
         MediaFile saved = mediaFileRepository.save(toEntity(MediaKind.OUTPUT, fileName, output, probe));
 
         deleteWorkdir(request.getJobId());

@@ -1,7 +1,7 @@
 {
-  "name": "infiniteflow-bff",
+  "name": "tweenly-bff",
   "version": "1.0.0",
-  "description": "InfiniteFlow BFF: the only API the frontend talks to. Adapts job-service and media-service.",
+  "description": "Tweenly BFF: the only API the frontend talks to. Adapts job-service and media-service.",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

@@ -111,7 +111,7 @@ const AuthModal = ({ mode, onModeChange, onClose, onDone }: AuthModalProps) => {
             {signUp ? "Log in" : "Sign up"}
           </button>
         </p>
-        <p className="text-center text-xs text-ink-faint">You can keep using InfiniteFlow without an account.</p>
+        <p className="text-center text-xs text-ink-faint">You can keep using Tweenly without an account.</p>
       </form>
     </Modal>
   );

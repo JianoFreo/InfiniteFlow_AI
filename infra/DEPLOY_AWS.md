@@ -31,7 +31,7 @@ Commit and push from your PC. Note the branch name.
 1. Sign up for AWS and pick the **Free plan**.
 2. **Billing and Cost Management -> Budgets**: create a monthly cost budget of $1 with an email alert, so you hear about anything that is not covered.
 3. **EC2 -> Launch instance**, in the region you want:
-   - Name: `infiniteflow`
+   - Name: `tweenly`
    - Image: **Ubuntu Server 24.04 LTS**, 64-bit (x86)
    - Instance type: **m7i-flex.large**
    - Key pair: create one, download the `.pem` file and keep it safe
@@ -51,7 +51,7 @@ At duckdns.org, create a subdomain and set its IP to the server's public IP.
 From your PC (PowerShell):
 
 ```powershell
-ssh -i C:\path\to\infiniteflow.pem ubuntu@SERVER_IP
+ssh -i C:\path\to\tweenly.pem ubuntu@SERVER_IP
 ```
 
 On the server:
@@ -72,7 +72,7 @@ Skip this and the site still works: everyone is a guest or on the free plan, and
 
 Do it all in **test mode** first (the toggle in the Stripe dashboard). Test mode works without verifying a business. Charging real cards needs an activated account in a [country Stripe supports](https://stripe.com/global).
 
-1. **Product catalog -> Add product**: name `InfiniteFlow Pro`, recurring, monthly, e.g. $9. Copy the **price id** (`price_...`).
+1. **Product catalog -> Add product**: name `Tweenly Pro`, recurring, monthly, e.g. $9. Copy the **price id** (`price_...`).
 2. **Developers -> API keys**: copy the **secret key** (`sk_test_...`).
 3. **Developers -> Webhooks -> Add endpoint**:
    - URL: `https://YOUR_DOMAIN/api/billing/webhook`
@@ -83,8 +83,8 @@ Do it all in **test mode** first (the toggle in the Stripe dashboard). Test mode
 ## 7. Get the code and set the secrets
 
 ```bash
-git clone -b YOUR_BRANCH https://github.com/YOUR_USER/YOUR_REPO.git infiniteflow
-cd infiniteflow
+git clone -b YOUR_BRANCH https://github.com/YOUR_USER/YOUR_REPO.git tweenly
+cd tweenly
 cp infra/.env.example infra/.env
 chmod 600 infra/.env
 openssl rand -hex 32   # run twice: INTERNAL_KEY and AUTH_SECRET
@@ -130,7 +130,7 @@ Change any of them with the `PLAN_*` lines in `infra/.env`, then run the start c
 ## Update later
 
 ```bash
-cd infiniteflow && git pull
+cd tweenly && git pull
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d --build
 ```
 

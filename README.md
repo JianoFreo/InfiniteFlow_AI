@@ -1,6 +1,8 @@
 <div align="center">
 
-# InfiniteFlow AI
+# Tweenly
+
+*Formerly InfiniteFlow AI*
 
 **Video Frame Interpolation**
 
@@ -22,7 +24,7 @@ Hand-written optical-flow engine powered by **Python + NumPy**. No pretrained mo
 ---
 
 <div align="center">
-  <!-- <img width="90%" src="https://github.com/user-attachments/assets/81fdae3c-f5aa-4993-af45-73b23a6e2597" alt="InfiniteFlow AI interface" /> -->
+  <!-- <img width="90%" src="https://github.com/user-attachments/assets/81fdae3c-f5aa-4993-af45-73b23a6e2597" alt="Tweenly interface" /> -->
 
   <img
     width="700"
@@ -34,7 +36,7 @@ Hand-written optical-flow engine powered by **Python + NumPy**. No pretrained mo
   <img
     width="90%"
     src="https://github.com/user-attachments/assets/198c65e8-cfb6-483f-897a-cabd98f1dc0d"
-    alt="InfiniteFlow AI video interpolation preview"
+    alt="Tweenly video interpolation preview"
   />
 </div>
 

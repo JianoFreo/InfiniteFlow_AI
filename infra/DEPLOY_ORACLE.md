@@ -70,8 +70,8 @@ Connect again, then check `docker compose version` (2.24 or newer).
 ## 7. Get the code and set the secrets
 
 ```bash
-git clone -b YOUR_BRANCH https://github.com/YOUR_USER/YOUR_REPO.git infiniteflow
-cd infiniteflow
+git clone -b YOUR_BRANCH https://github.com/YOUR_USER/YOUR_REPO.git tweenly
+cd tweenly
 cp infra/.env.example infra/.env
 chmod 600 infra/.env
 openssl rand -hex 32   # run twice: INTERNAL_KEY and AUTH_SECRET
@@ -98,7 +98,7 @@ Open `https://YOUR_DOMAIN/interpolate` (the app; the landing page is at `/docs`)
 ## Update later
 
 ```bash
-cd infiniteflow && git pull
+cd tweenly && git pull
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d --build
 ```
 

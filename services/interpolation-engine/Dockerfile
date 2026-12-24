@@ -1,8 +1,8 @@
 # Test image for the Python AI code. NOT deployed: in production this code runs inside the Java
 # interpolation-worker container (services/interpolation-worker/Dockerfile), started per chunk.
 #
-#   docker build -t infiniteflow-engine-test services/interpolation-engine
-#   docker run --rm infiniteflow-engine-test                      # run the test suite with real ffmpeg
+#   docker build -t tweenly-engine-test services/interpolation-engine
+#   docker run --rm tweenly-engine-test                      # run the test suite with real ffmpeg
 FROM python:3.12-slim
 
 RUN apt-get update \

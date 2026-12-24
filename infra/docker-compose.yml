@@ -1,4 +1,4 @@
-# InfiniteFlow: a BFF + 2 Java microservices. Python is only the AI math, run by job-service.
+# Tweenly: a BFF + 2 Java microservices. Python is only the AI math, run by job-service.
 #
 #   browser ─► frontend (nginx :8080) ─► backend / BFF (:5000)
 #                                          ├─► job-service   (Spring, :8081) ─► jobs_db
@@ -10,6 +10,7 @@
 # Run from the repo root:   docker compose -f infra/docker-compose.yml up --build
 # Faster videos:            raise ENGINE_THREADS under job-service (chunks processed at the same time)
 
+# Old project name, kept on purpose: renaming it makes Docker start with new, empty volumes.
 name: infiniteflow
 
 x-db-env: &db-credentials

@@ -42,7 +42,7 @@ const SideBar = ({ jobs, loaded, activeJobId, onNewVideo, onOpenJob, onDeleteJob
       <div className="flex items-center justify-between px-4 pt-4">
         <div className="flex items-center gap-2">
           <InfinityIcon className="size-5" strokeWidth={1.75} />
-          <span className="font-semibold tracking-tight">InfiniteFlow</span>
+          <span className="font-semibold tracking-tight">Tweenly</span>
           {!live && <span className="size-2 rounded-full bg-warn" title="Reconnecting…" />}
         </div>
         <button className="rounded-lg p-1.5 text-ink-dim hover:bg-panel-2 lg:hidden" onClick={onClose} aria-label="Close menu">

@@ -196,7 +196,7 @@ const Account = ({ onLogin, onRegister, onPlans }: Pick<SettingsModalProps, "onL
   return (
     <div className="space-y-4 p-5">
       <div>
-        <p className="text-sm font-medium">You are using InfiniteFlow as a guest</p>
+        <p className="text-sm font-medium">You are using Tweenly as a guest</p>
         <p className="mt-1 text-sm text-ink-dim">
           Everything works without an account. Your history is kept in this browser only, so clearing site data or
           switching devices loses it. Sign up to keep it safe and see it anywhere.
@@ -228,7 +228,7 @@ const STACK: Array<[string, string]> = [
 const About = () => (
   <div className="space-y-6 p-5">
     <div>
-      <p className="text-lg font-semibold">InfiniteFlow</p>
+      <p className="text-lg font-semibold">Tweenly</p>
       <p className="mt-1 text-sm text-ink-dim">
         Turns any video into smooth, high-frame-rate motion. It creates the in-between frames with a hand-written
         optical-flow engine, so nothing is a black box.
@@ -239,7 +239,7 @@ const About = () => (
     <div className="rounded-lg border border-line p-4">
       <p className="text-xs text-ink-faint">Created by</p>
       <p className="mt-1 text-base font-medium">Jiano Freo</p>
-      <p className="mt-1 text-sm text-ink-dim">Designed and built InfiniteFlow, from the interface to the interpolation engine.</p>
+      <p className="mt-1 text-sm text-ink-dim">Designed and built Tweenly, from the interface to the interpolation engine.</p>
     </div>
 
     <div>
