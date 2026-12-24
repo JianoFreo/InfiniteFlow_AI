@@ -134,7 +134,7 @@ describe("checkout and portal", () => {
       customer_email: "a@b.co",
       client_reference_id: "4",
       subscription_data: { metadata: { userId: "4" } },
-      success_url: "https://app.example/?billing=success",
+      success_url: "https://app.example/interpolate?billing=success",
     });
   });
 
@@ -151,6 +151,6 @@ describe("checkout and portal", () => {
       .mockResolvedValue({ url: "https://billing.stripe.com/p" } as never);
     const res = await request(app).post("/api/billing/portal").set("Authorization", `Bearer ${token}`);
     expect(res.body.url).toBe("https://billing.stripe.com/p");
-    expect(portal).toHaveBeenCalledWith({ customer: "cus_1", return_url: "https://app.example/" });
+    expect(portal).toHaveBeenCalledWith({ customer: "cus_1", return_url: "https://app.example/interpolate" });
   });
 });

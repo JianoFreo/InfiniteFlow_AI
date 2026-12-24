@@ -92,7 +92,7 @@ The first build takes a while.
 
 ## 9. Test
 
-Open `https://YOUR_DOMAIN`. Register, upload a short video, watch the progress, then download the result.
+Open `https://YOUR_DOMAIN/interpolate` (the app; the landing page is at `/docs`). Register, upload a short video, watch the progress, then download the result.
 `/api/health` shows whether the services are running. It does not check the database in this setup.
 
 ## Update later

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { prefersReducedMotion } from "../../lib/dither";
+import { prefersReducedMotion } from "./dither";
 
 /** Pixel size of one dither dot on screen. */
 const DOT = 3;

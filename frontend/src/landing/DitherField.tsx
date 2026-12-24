@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { bayer, prefersReducedMotion } from "../../lib/dither";
+import { bayer, prefersReducedMotion } from "./dither";
 
 /** Fixed full-screen animated dither "aura": flowing sine fields thresholded through a Bayer matrix. */
 const DitherField = () => {

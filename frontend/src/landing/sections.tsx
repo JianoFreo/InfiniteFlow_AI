@@ -1,7 +1,7 @@
 import { ArrowDown } from "lucide-react";
 import { useRef, useState } from "react";
-import { useScrollVar } from "../../lib/useScrollVar";
-import GithubIcon from "../GithubIcon";
+import { useScrollVar } from "./useScrollVar";
+import GithubIcon from "./GithubIcon";
 import Reveal from "./Reveal";
 
 /** InfiniteFlow's source repository. */

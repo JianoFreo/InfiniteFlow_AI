@@ -106,7 +106,7 @@ Always use both `-f` files. With only the first, port 5000 is opened and default
 
 ## 9. Test
 
-1. Open `https://YOUR_DOMAIN`. As a guest, the sidebar shows **Guest plan, 30 s left today**.
+1. Open `https://YOUR_DOMAIN/docs` (the landing page; the bare domain redirects here), then `https://YOUR_DOMAIN/interpolate` (the app). As a guest, the sidebar shows **Guest plan, 30 s left today**.
 2. Upload a clip of a few seconds, watch the progress, download the result.
 3. Try a clip longer than 10 s, or a factor above 2x: the app explains the limit and offers the plans.
 4. Sign up: the meter switches to the free plan (3 min a day).

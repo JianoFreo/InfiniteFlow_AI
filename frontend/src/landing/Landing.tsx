@@ -1,19 +1,18 @@
-import "./index.css";
+import "./landing.css";
 import { lazy, Suspense } from "react";
 import { ArrowRight } from "lucide-react";
-import { FramesDemo, Hero, Marquee, Steps } from "./components/Landing/Landing";
-import Reveal from "./components/Landing/Reveal";
-import { ENV } from "./config/env.config";
+import { FramesDemo, Hero, Marquee, Steps } from "./sections";
+import Reveal from "./Reveal";
 
 // three.js lives in the StatueStage chunk, loaded after first paint
-const DitherField = lazy(() => import("./components/Dither/DitherField"));
-const StatueStage = lazy(() => import("./components/Dither/StatueStage"));
+const DitherField = lazy(() => import("./DitherField"));
+const StatueStage = lazy(() => import("./StatueStage"));
 
 const STATUE_MODELS = ["/models/statue.glb", "/models/statue-waterson.glb", "/models/statue-dancer.glb"];
 
 const OpenApp = ({ label }: { label: string }) => (
   <a
-    href={ENV.APP_URL}
+    href="/interpolate"
     className="mt-8 inline-flex items-center gap-3 bg-ink px-6 py-3.5 font-mono text-xs font-medium uppercase tracking-widest text-canvas transition-transform hover:translate-x-1"
   >
     {label} <ArrowRight className="size-4" />
@@ -21,7 +20,7 @@ const OpenApp = ({ label }: { label: string }) => (
 );
 
 /** The display page: it only looks great and sends people to the real app. No nav, no sidebar. */
-const App = () => (
+const Landing = () => (
   <div className="relative min-h-full">
     <Suspense fallback={null}>
       <DitherField />
@@ -57,4 +56,4 @@ const App = () => (
   </div>
 );
 
-export default App;
+export default Landing;

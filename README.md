@@ -63,7 +63,7 @@ The limits are `PLAN_*` settings on job-service (`app.plans.*`), enforced in `Qu
 
 | Part | Tech | Role |
 | --- | --- | --- |
-| `frontend/` | Vite + React 19 + TypeScript | The app: upload, history sidebar, job page, settings, light/dark theme |
+| `frontend/` | Vite + React 19 + TypeScript | The app at `/interpolate` (upload, history sidebar, job page, settings, light/dark theme) and the landing page at `/docs` (`src/landing/`) |
 | `backend/` | Express 5 + TypeScript | **BFF**, the only API the browser talks to. Checks who is calling (guest id or login token), forwards to the services, and pushes live progress to browsers over SSE. No database |
 | `services/job-service/` | Spring Boot 4 / Java 17 | Owns **accounts and jobs**. Splits a video into chunks, runs the Python engine on them (thread pool), tracks progress, triggers the merge |
 | `services/media-service/` | Spring Boot 4 / Java 17 + FFmpeg | Stores files, probes videos, merges chunks |
@@ -242,7 +242,7 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 ## Run it
 
 ```bash
-docker compose -f infra/docker-compose.yml up --build      # app on http://localhost:8080
+docker compose -f infra/docker-compose.yml up --build      # app: http://localhost:8080/interpolate, landing page: http://localhost:8080/docs
 ```
 
 Set `AUTH_SECRET` (signs login tokens) and `INTERNAL_KEY` (job-service to BFF) to long random values before exposing it. `ENGINE_THREADS` on job-service is how many chunks run at once.

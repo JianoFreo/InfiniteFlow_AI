@@ -38,8 +38,8 @@ export const createCheckout = async (_req: Request, res: Response<UrlResponse>) 
       client_reference_id: String(user.id),
       subscription_data: { metadata: { userId: String(user.id) } },
       allow_promotion_codes: true,
-      success_url: `${ENV.APP_URL}/?billing=success`,
-      cancel_url: `${ENV.APP_URL}/?billing=cancel`,
+      success_url: `${ENV.APP_URL}/interpolate?billing=success`,
+      cancel_url: `${ENV.APP_URL}/interpolate?billing=cancel`,
     });
     if (!session.url) return res.status(502).json({ message: "The payment provider did not return a checkout page" });
     return res.status(200).json({ url: session.url });
@@ -57,7 +57,7 @@ export const createPortal = async (_req: Request, res: Response<UrlResponse>) =>
   try {
     const user = await jobService.getUser(identity.user.id);
     if (!user.stripeCustomerId) return res.status(409).json({ message: "You don't have a subscription yet." });
-    const session = await stripe().billingPortal.sessions.create({ customer: user.stripeCustomerId, return_url: `${ENV.APP_URL}/` });
+    const session = await stripe().billingPortal.sessions.create({ customer: user.stripeCustomerId, return_url: `${ENV.APP_URL}/interpolate` });
     return res.status(200).json({ url: session.url });
   } catch (err) {
     return stripeFailed(err, res, "open billing");
