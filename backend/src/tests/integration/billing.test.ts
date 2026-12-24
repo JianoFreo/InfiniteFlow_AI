@@ -12,6 +12,7 @@ process.env.PAYMENT_QR_DIR = qrDir;
 process.env.ADMIN_EMAIL = "Owner@Tweenly.co";
 process.env.PRO_PRICE_PHP = "499";
 process.env.TELEGRAM_BOT_TOKEN = "";
+process.env.BREVO_API_KEY = "";
 
 vi.mock("../../clients/jobService.client.js", () => ({
   jobService: {

@@ -29,6 +29,10 @@ export const ENV = {
   /** Optional: a message to the admin for every new payment. */
   TELEGRAM_BOT_TOKEN: optional(process.env.TELEGRAM_BOT_TOKEN),
   TELEGRAM_CHAT_ID: optional(process.env.TELEGRAM_CHAT_ID),
+  /** Optional: the same alert by email to ADMIN_EMAIL, through Brevo. EMAIL_FROM must be a sender verified in Brevo. */
+  BREVO_API_KEY: optional(process.env.BREVO_API_KEY),
+  EMAIL_FROM: optional(process.env.EMAIL_FROM),
+  EMAIL_FROM_NAME: optional(process.env.EMAIL_FROM_NAME) ?? "Tweenly",
   /** What 30 days of Pro cost, in pesos. This is the amount people are asked to send. */
   PRO_PRICE_PHP: Number(optional(process.env.PRO_PRICE_PHP) ?? 499),
   /** Public address of the site, used for the link in admin alerts. */

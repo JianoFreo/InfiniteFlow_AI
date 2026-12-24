@@ -77,7 +77,8 @@ Skip this and the site still works: everyone is a guest or on the free plan. Do 
    ```
 3. Set `ADMIN_EMAIL` and `PRO_PRICE_PHP` in `infra/.env`.
 4. Optional Telegram alerts: message **@BotFather**, send `/newbot` and copy the token into `TELEGRAM_BOT_TOKEN`. Send your new bot any message, open `https://api.telegram.org/botTOKEN/getUpdates` and copy `chat.id` into `TELEGRAM_CHAT_ID`.
-5. Run the start command again.
+5. Optional email alerts to `ADMIN_EMAIL`: in **Brevo**, verify a sender address and create an API key. Put them in `EMAIL_FROM` and `BREVO_API_KEY`.
+6. Run the start command again.
 
 For every payment, find the amount and reference number in your own GCash or Maya history, then approve it on `https://YOUR_DOMAIN/admin`.
 
@@ -150,6 +151,7 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml logs
 | Pro says "Not available yet" | `ADMIN_EMAIL` in `infra/.env`, and a file named exactly `gcash.png` or `maya.png` in `infra/payment-qr/` |
 | `/admin` says it is only for the admin | You are logged in with a different email than `ADMIN_EMAIL` |
 | No Telegram message | `backend` logs for `telegram alert failed`; send your bot a message first |
+| No email alert | `backend` logs for `[email]`: usually a wrong `BREVO_API_KEY`, an unverified `EMAIL_FROM`, or an IP address Brevo blocked. Check spam too |
 | Disk is full | `df -h`; delete old videos in the app; `docker image prune` |
 
 The site is public: anyone can upload as a guest within the guest limits, and uploads (500 MB each at most) use your disk. Videos are never deleted automatically.
