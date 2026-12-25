@@ -50,7 +50,7 @@ const JobOverview = ({ job }: { job: JobDetail }) => {
       <div className="mt-3">
         <ProgressBar value={job.progress} status={job.status} size="lg" />
       </div>
-      {job.error && job.status === "failed" && (
+      {job.error && (job.status === "failed" || (job.status === "cancelled" && job.error !== "Cancelled by user")) && (
         <p className="mt-3 rounded-lg border border-bad/30 bg-bad/8 px-3 py-2 text-sm text-bad">{job.error}</p>
       )}
 

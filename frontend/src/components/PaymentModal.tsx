@@ -63,6 +63,12 @@ const PaymentModal = ({ onClose }: { onClose: () => void }) => {
           </div>
         )}
 
+        {payment && !method && latest?.status !== "pending" && (
+          <p className="text-sm text-ink-dim" role="status">
+            Pro payments are paused right now. If you already paid, keep your receipt and send the number later.
+          </p>
+        )}
+
         {payment && method && latest?.status !== "pending" && (
           <form onSubmit={submit} className="space-y-4">
             {latest?.status === "rejected" && (

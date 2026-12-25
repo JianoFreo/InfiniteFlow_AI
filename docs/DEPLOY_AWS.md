@@ -126,11 +126,11 @@ Usage is counted in seconds of **source** video over a rolling 24 hours. Failed 
 | Free account | 3 min | 30 s | 4x | 2 |
 | Pro | 30 min | 3 min | 8x | 5 |
 
-Change any of them with the `PLAN_*` lines in `infra/.env`, then run the start command again.
+Change them on `/admin`, under **Controls** ([ADMIN.md](ADMIN.md)). It works at once. The `PLAN_*` lines in `infra/.env` are only the starting values.
 
 ## Update automatically
 
-Every push to `main` runs the tests on GitHub (`.github/workflows/deploy.yml`), then `infra/deploy.sh` on the server. It builds next to the running site, switches, and checks the real site. If the build or the check fails, the old version stays or comes back, and the run is red on GitHub's **Actions** tab. Database changes are not rolled back. Changes to `infra/.env` are never sent by git: copy the file yourself, then run the update.
+Every push to `main` runs the tests on GitHub (`.github/workflows/deploy.yml`), then `infra/deploy.sh` on the server. It builds next to the running site, switches, and checks the real site. If the build or the check fails, the old version stays or comes back, and the run is red on GitHub's **Actions** tab. Database changes are not rolled back. Changes to `infra/.env` are never sent by git: change it on the server, then run the update. What is automatic and what is not: [UPDATING.md](UPDATING.md).
 
 Setup, once:
 
@@ -164,7 +164,7 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml logs
 | No HTTPS certificate (caddy logs) | DuckDNS IP, `DOMAIN`, and the security group rules for 80 and 443 |
 | Site times out but Caddy is running | The security group, and that the instance still has the IP DuckDNS points to |
 | A Java service keeps restarting | The database URLs in `infra/.env`; `JOB_SERVICE_MEM_LIMIT` (5g on 8 GB) |
-| Pro says "Not available yet" | `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `infra/.env`, and a file named exactly `gcash.png` or `maya.png` in `infra/payment-qr/` |
+| Pro says "Not available right now" | **Controls** on `/admin`: Pro and Pro payments are on. Then `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `infra/.env`, and a file named exactly `gcash.png` or `maya.png` in `infra/payment-qr/` |
 | `/admin` says the login is off | `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in `infra/.env`, then the start command again |
 | No Telegram message | `backend` logs for `telegram alert failed`; send your bot a message first |
 | No email alert | `backend` logs for `[email]`: usually a wrong `BREVO_API_KEY`, an unverified `EMAIL_FROM`, or an IP address Brevo blocked. Check spam too |

@@ -7,16 +7,24 @@ import com.jianofreo.job.config.PlanProperties.PlanLimits;
 import com.jianofreo.job.dto.job.JobRequest;
 import com.jianofreo.job.dto.job.UsageResponse;
 import com.jianofreo.job.dto.media.MediaResponse;
+import com.jianofreo.job.entity.Ban;
 import com.jianofreo.job.entity.JobStatus;
+import com.jianofreo.job.entity.PlanSettings;
+import com.jianofreo.job.entity.SiteSettings;
 import com.jianofreo.job.entity.User;
 import com.jianofreo.job.exception.ApiException;
+import com.jianofreo.job.repository.AdminActionRepository;
+import com.jianofreo.job.repository.BanRepository;
 import com.jianofreo.job.repository.JobChunkRepository;
 import com.jianofreo.job.repository.JobRepository;
+import com.jianofreo.job.repository.PlanSettingsRepository;
+import com.jianofreo.job.repository.SiteSettingsRepository;
 import com.jianofreo.job.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +45,11 @@ class QuotaServiceTest {
 
     private final JobRepository jobs = mock(JobRepository.class);
     private final UserRepository users = mock(UserRepository.class);
-    private final QuotaService quota = new QuotaService(jobs, users, PLANS);
+    private final BanRepository bans = mock(BanRepository.class);
+    private final SiteSettingsRepository site = mock(SiteSettingsRepository.class);
+    private final PlanSettingsRepository planSettings = mock(PlanSettingsRepository.class);
+    private final QuotaService quota = new QuotaService(jobs, users, bans,
+            new SettingsService(site, planSettings, mock(AdminActionRepository.class), PLANS));
 
     private void ownerUsedMs(String owner, long ms) {
         when(jobs.sumDurationMsByOwnerSince(eq(owner), any(), eq(JobStatus.FAILED))).thenReturn(ms);
@@ -127,7 +139,7 @@ class QuotaServiceTest {
     @Test
     void aProAccountWhosePaidTimeRanOutFallsBackToFree() {
         account(4, Instant.now().minusSeconds(1));
-        assertThat(quota.planFor("u:4")).isEqualTo(PlanProperties.Plan.FREE);
+        assertThat(quota.usage("u:4", null).getPlan()).isEqualTo("free");
         assertRejected(() -> quota.checkRequest("u:4", null, 8), HttpStatus.FORBIDDEN, QuotaService.PLAN_LIMIT, "Upgrade to Pro");
     }
 
@@ -136,6 +148,96 @@ class QuotaServiceTest {
         account(4, Instant.now().plusSeconds(3600));
         ownerUsedMs("u:4", 1_800_000);
         assertRejected(() -> quota.checkRequest("u:4", null, 2), HttpStatus.TOO_MANY_REQUESTS, QuotaService.QUOTA_EXCEEDED, "30 min");
+    }
+
+    // ---- what the admin changes
+
+    private void switches(boolean videosOn, boolean signupsOn, String message) {
+        when(site.findById(1)).thenReturn(Optional.of(new SiteSettings(1, videosOn, signupsOn, true, message)));
+    }
+
+    private void ban(String subject, String reason) {
+        when(bans.findById(subject)).thenReturn(Optional.of(new Ban(subject, reason, null, Instant.now())));
+        when(bans.existsById(subject)).thenReturn(true);
+    }
+
+    @Test
+    void theAdminsLimitsReplaceTheDefaults() {
+        when(planSettings.findAll()).thenReturn(List.of(new PlanSettings("guest", true, 20, 5, 3, 2)));
+        assertThatCode(() -> quota.checkRequest("g:abc", null, 3)).doesNotThrowAnyException();
+        assertRejected(() -> quota.checkVideo("g:abc", null, 6_000), HttpStatus.FORBIDDEN, QuotaService.PLAN_LIMIT, "up to 5 s");
+        assertThat(quota.usage("g:abc", null).getRemainingSeconds()).isEqualTo(20);
+        assertThat(quota.usage("g:abc", null).getPlans().get("free").dailySeconds()).isEqualTo(180);
+    }
+
+    @Test
+    void anAccountCanHaveItsOwnDailyLimitHigherOrLower() {
+        User user = new User(4, "a@b.co", "hash", null, Instant.now());
+        when(users.findById(4)).thenReturn(Optional.of(user));
+        ownerUsedMs("u:4", 200_000);
+        user.setDailySeconds(300);
+        assertThatCode(() -> quota.checkRequest("u:4", null, 2)).doesNotThrowAnyException();
+        assertThat(quota.usage("u:4", null).getRemainingSeconds()).isEqualTo(100);
+        user.setDailySeconds(60);
+        assertRejected(() -> quota.checkRequest("u:4", null, 2), HttpStatus.TOO_MANY_REQUESTS, QuotaService.QUOTA_EXCEEDED, "1 min of video");
+        user.setDailySeconds(0);
+        assertRejected(() -> quota.checkRequest("u:4", null, 2), HttpStatus.TOO_MANY_REQUESTS, QuotaService.QUOTA_EXCEEDED, "no video time");
+    }
+
+    @Test
+    void turningOffAllVideosStopsEveryPlanWithTheAdminsMessage() {
+        account(4, Instant.now().plusSeconds(3600));
+        switches(false, true, "Back at 8 PM");
+        for (String owner : List.of("g:abc", "u:4")) {
+            assertRejected(() -> quota.checkRequest(owner, null, 2), HttpStatus.FORBIDDEN, QuotaService.PAUSED, "Back at 8 PM");
+            assertThat(quota.usage(owner, null).getBlocked().message()).isEqualTo("Back at 8 PM");
+        }
+        assertThat(quota.usage("g:abc", null).getPlansOff()).containsExactly("guest", "free", "pro");
+    }
+
+    @Test
+    void turningOffOnePlanLeavesTheOthersOn() {
+        account(4, null);
+        when(planSettings.findAll()).thenReturn(List.of(new PlanSettings("guest", false, 30, 10, 2, 1)));
+        assertRejected(() -> quota.checkRequest("g:abc", null, 2), HttpStatus.FORBIDDEN, QuotaService.PAUSED, "Sign up free");
+        assertThatCode(() -> quota.checkRequest("u:4", null, 2)).doesNotThrowAnyException();
+        assertThat(quota.usage("u:4", null).getBlocked()).isNull();
+
+        switches(true, false, null);
+        assertThat(quota.usage("g:abc", null).getBlocked().message()).doesNotContain("Sign up");
+    }
+
+    @Test
+    void nobodyIsSentToAPlanThatIsOffOrNoBetter() {
+        account(4, null);
+        when(planSettings.findAll()).thenReturn(List.of(new PlanSettings("pro", false, 1800, 180, 8, 5)));
+        assertThatThrownBy(() -> quota.checkRequest("u:4", null, 8)).hasMessage("Your plan goes up to 4x.");
+        assertThat(quota.usage("u:4", null).isPaymentsOn()).isFalse();
+
+        when(planSettings.findAll()).thenReturn(List.of(new PlanSettings("pro", true, 1800, 180, 4, 5)));
+        assertThatThrownBy(() -> quota.checkRequest("u:4", null, 8)).hasMessage("Your plan goes up to 4x.");
+    }
+
+    @Test
+    void aBannedAccountCannotUploadOrPayUntilUnbanned() {
+        account(4, Instant.now().plusSeconds(3600));
+        ban("u:4", "Spam.");
+        assertRejected(() -> quota.checkRequest("u:4", "ip-hash", 2), HttpStatus.FORBIDDEN, QuotaService.BANNED, "Reason: Spam. You can still");
+        UsageResponse usage = quota.usage("u:4", "ip-hash");
+        assertThat(usage.getBlocked().code()).isEqualTo("banned");
+        assertThat(usage.isPaymentsOn()).isFalse();
+
+        when(bans.findById("u:4")).thenReturn(Optional.empty());
+        assertThatCode(() -> quota.checkRequest("u:4", "ip-hash", 2)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aBlockedAddressStopsItsGuestsButNotItsAccounts() {
+        account(4, null);
+        ban("c:ip-hash", null);
+        assertRejected(() -> quota.checkRequest("g:new-browser", "ip-hash", 2), HttpStatus.FORBIDDEN, QuotaService.BANNED, "Guests on this connection");
+        assertThatCode(() -> quota.checkRequest("g:new-browser", "other", 2)).doesNotThrowAnyException();
+        assertThatCode(() -> quota.checkRequest("u:4", "ip-hash", 2)).doesNotThrowAnyException();
     }
 
     @Test

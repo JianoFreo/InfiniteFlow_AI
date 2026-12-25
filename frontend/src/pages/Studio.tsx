@@ -17,7 +17,7 @@ import type { ToastMessage } from "../components/Toast";
 import type { UploadProgressInfo } from "../components/Upload/UploadForm";
 import { isActive } from "../interface/Job";
 import type { Job, JobChangeEvent, JobDetail, JobMode, PreprocessStep } from "../interface/Job";
-import { LIMIT_CODES } from "../interface/Usage";
+import { BLOCKED_CODES, LIMIT_CODES } from "../interface/Usage";
 import { useAuth } from "../lib/auth";
 import { api, errorCode, errorMessage } from "../lib/axios";
 import { useSettings } from "../lib/settings";
@@ -229,6 +229,7 @@ const Studio = () => {
         void refreshUsage();
         openPlans(errorMessage(err));
       } else {
+        if (code && BLOCKED_CODES.includes(code)) void refreshUsage(); // shows the notice on the upload page
         notify("bad", errorMessage(err, "Upload failed"));
       }
       throw err;

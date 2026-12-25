@@ -29,9 +29,13 @@ const PlansModal = ({ reason, onClose, onRegister, onUpgrade }: PlansModalProps)
 
   const current = usage?.plan ?? "guest";
 
+  const unavailable = <p className="text-center text-xs text-ink-faint">Not available right now</p>;
+
   const action = (plan: PlanName) => {
     if (!usage || plan === "guest") return null;
     const button = "w-full rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-60";
+    if (plan !== current && usage.plansOff.includes(plan)) return unavailable;
+    if (current === "guest" && !usage.signupsOn) return unavailable;
     if (plan === "free" && current === "guest") {
       return (
         <button className={cn(button, "border border-line-strong hover:bg-panel-2")} onClick={onRegister}>
@@ -41,7 +45,7 @@ const PlansModal = ({ reason, onClose, onRegister, onUpgrade }: PlansModalProps)
     }
     if (plan !== "pro") return null;
     if (!usage.billingEnabled) {
-      return current === "pro" ? null : <p className="text-center text-xs text-ink-faint">Not available yet</p>;
+      return current === "pro" ? null : unavailable;
     }
     return current === "guest" ? (
       <button className={cn(button, "bg-flow text-canvas hover:bg-flow-strong")} onClick={onRegister}>

@@ -2,8 +2,8 @@ import type { Request, Response } from "express";
 import { jobService } from "../../clients/jobService.client.js";
 import { mediaService } from "../../clients/mediaService.client.js";
 import { getJobStreamStats } from "../../services/job-sse/index.js";
-
-type ServiceState = "UP" | "DOWN";
+import { checkService } from "../../utils/checkService.js";
+import type { ServiceState } from "../../utils/checkService.js";
 
 interface HealthResponse {
   message: string;
@@ -12,17 +12,9 @@ interface HealthResponse {
   liveScreens: number;
 }
 
-const check = async (probe: () => Promise<string>): Promise<ServiceState> => {
-  try {
-    return (await probe()) === "UP" ? "UP" : "DOWN";
-  } catch {
-    return "DOWN";
-  }
-};
-
 /** GET /api/health: one look at the whole system. 503 when anything behind the BFF is down. */
 export const getHealth = async (_req: Request, res: Response<HealthResponse>) => {
-  const [jobState, mediaState] = await Promise.all([check(jobService.health), check(mediaService.health)]);
+  const [jobState, mediaState] = await Promise.all([checkService(jobService.health), checkService(mediaService.health)]);
   const services = {
     bff: "UP" as const,
     jobService: jobState,

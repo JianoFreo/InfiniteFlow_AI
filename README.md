@@ -65,7 +65,7 @@ Hand-written optical-flow engine powered by **Python + NumPy**. No pretrained mo
 | Free account | 3 min | 30 s | 4x | 2 |
 | Pro | 30 min | 3 min | 8x | 5 |
 
-The limits are `PLAN_*` settings on job-service (`app.plans.*`), enforced in `QuotaService`. The BFF checks the cheap ones (factor, allowance left, videos running) before the upload starts, so nobody uploads a big file only to be refused; job-service checks the clip length once media-service has probed the video.
+The admin sets the limits, the on/off switches and bans on `/admin` ([docs/ADMIN.md](docs/ADMIN.md)). They are stored in `jobs_db`, read by `SettingsService` and enforced in `QuotaService`; until a plan is saved there, it uses the `PLAN_*` settings on job-service (`app.plans.*`). The BFF checks the cheap ones (factor, allowance left, videos running) before the upload starts, so nobody uploads a big file only to be refused; job-service checks the clip length once media-service has probed the video.
 
 
 ## Stack
@@ -239,6 +239,12 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 | `GET` | `/api/admin/overview`, `/users`, `/videos` | Admin only: dashboard numbers, accounts, recent videos |
 | `GET` | `/api/admin/pro-requests` | Admin only: payments waiting, then recent decisions |
 | `POST` | `/api/admin/pro-requests/{id}/approve` or `/reject` | Admin only |
+| `GET` | `/api/admin/monitor`, `/controls`, `/guests/blocked` | Admin only: what is happening now, switches and limits, blocked guests |
+| `PUT` | `/api/admin/controls`, `/controls/plans/{plan}` | Admin only: switches and message, one plan's limits |
+| `PUT` `DELETE` | `/api/admin/users/{id}/ban`, `/guests/{key}/ban` | Admin only: ban and unban |
+| `POST` `DELETE` | `/api/admin/users/{id}/pro` | Admin only: add days of Pro, or end it |
+| `PUT` | `/api/admin/users/{id}/daily-limit` | Admin only: one account's own limit, `null` = the plan's |
+| `POST` | `/api/admin/videos/{id}/cancel` | Admin only |
 | `GET` | `/api/health` | Status of every dependency |
 | `POST` | `/internal/job-events` | job-service only (shared key): "this job changed" |
 

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { jobService } from "../../clients/jobService.client.js";
-import type { PlanName } from "../../clients/jobService.client.js";
+import type { PlanName, ServiceUsage } from "../../clients/jobService.client.js";
 import { mediaService } from "../../clients/mediaService.client.js";
 import type { Identity } from "../../middlewares/identity.middleware.js";
 import type { JobOptions } from "../../middlewares/validateJobOptions.middleware.js";
@@ -10,7 +10,12 @@ import { forwardServiceError } from "../../utils/forwardServiceError.js";
 import { toJobView } from "../../utils/toJobView.js";
 import type * as dto from "./dto/post.dto.js";
 
-const NEXT_PLAN = { guest: "Sign up free for more.", free: "Upgrade to Pro for more.", pro: "" } as const;
+/** Only offers what the admin has switched on. */
+const nextPlan = (usage: ServiceUsage) => {
+  if (usage.plan === "guest" && usage.signupsOn && !usage.plansOff.includes("free")) return "Sign up free for more.";
+  if (usage.plan === "free" && usage.paymentsOn) return "Upgrade to Pro for more.";
+  return "";
+};
 
 /**
  * Upload + create job in one call for the browser, three calls behind it:
@@ -36,7 +41,8 @@ export const addJob = async (
   try {
     const usage = await jobService.usage(identity.owner, key);
     plan = usage.plan;
-    const more = NEXT_PLAN[plan];
+    if (usage.blocked) return res.status(403).json(usage.blocked);
+    const more = nextPlan(usage);
     if (usage.activeJobs >= usage.limits.maxActive) {
       return res.status(409).json({
         code: "too_many_running",

@@ -40,9 +40,11 @@ const UploadForm = ({ onSubmit, onPlans }: UploadFormProps) => {
 
   // The plan's limits. The server checks them too; this only saves a pointless upload.
   const limits = usage?.limits;
+  /** Banned or switched off: the upload page says why, so the form is only disabled. */
+  const off = usage?.blocked != null;
   const effectiveFactor = Math.min(factor, limits?.maxFactor ?? factor);
   const clipSeconds = durationMs == null ? null : Math.ceil(durationMs / 1000);
-  const blocked: string | null = !usage
+  const blocked: string | null = !usage || off
     ? null
     : usage.remainingSeconds <= 0
       ? "You've used today's video allowance."
@@ -54,7 +56,7 @@ const UploadForm = ({ onSubmit, onPlans }: UploadFormProps) => {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!file || uploading) return;
+    if (!file || uploading || off) return;
     if (blocked) {
       onPlans(blocked);
       return;
@@ -79,20 +81,20 @@ const UploadForm = ({ onSubmit, onPlans }: UploadFormProps) => {
     <form onSubmit={submit} className="space-y-6 rounded-xl border border-line bg-panel p-5 sm:p-6">
       <DropZone
         file={file}
-        disabled={uploading}
+        disabled={uploading || off}
         onFile={setFile}
         onDuration={setDurationMs}
         maxClipLabel={limits ? formatSeconds(limits.maxClipSeconds) : undefined}
       />
       <FactorSlider
         value={effectiveFactor}
-        disabled={uploading}
+        disabled={uploading || off}
         onChange={setFactor}
         allowedMax={limits?.maxFactor}
         onPlans={() => onPlans()}
       />
-      <ModeToggle value={mode} disabled={uploading} onChange={setMode} />
-      <PreprocessOptions value={preprocess} disabled={uploading} onChange={setPreprocess} />
+      <ModeToggle value={mode} disabled={uploading || off} onChange={setMode} />
+      <PreprocessOptions value={preprocess} disabled={uploading || off} onChange={setPreprocess} />
       {uploading && <UploadProgress {...progress} />}
       {blocked && (file || usage?.remainingSeconds === 0) && (
         <p className="flex flex-wrap items-center justify-between gap-2 border border-warn/40 bg-warn/10 px-3 py-2 text-sm" role="alert">
@@ -104,7 +106,7 @@ const UploadForm = ({ onSubmit, onPlans }: UploadFormProps) => {
       )}
       <button
         type="submit"
-        disabled={!file || uploading || blocked != null}
+        disabled={!file || uploading || off || blocked != null}
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-flow px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-flow-strong disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-faint"
       >
         {uploading ? "Uploading…" : `Create ${effectiveFactor}× video`}

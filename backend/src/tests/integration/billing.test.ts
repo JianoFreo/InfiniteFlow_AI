@@ -72,6 +72,7 @@ describe("paying for Pro", () => {
 
   it("offers only the methods that have a QR image", async () => {
     vi.mocked(jobService.latestProRequest).mockResolvedValue(null);
+    vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ plan: "free" }));
     const res = await request(app).get("/api/billing/payment").set("Authorization", USER);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
@@ -79,6 +80,14 @@ describe("paying for Pro", () => {
       methods: [{ id: "gcash", label: "GCash", qr: `data:image/png;base64,${Buffer.from("fake-image").toString("base64")}` }],
       latest: null,
     });
+  });
+
+  it("hides the QR and Upgrade while payments are switched off", async () => {
+    vi.mocked(jobService.latestProRequest).mockResolvedValue(proRequest);
+    vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ plan: "free", paymentsOn: false }));
+    const payment = await request(app).get("/api/billing/payment").set("Authorization", USER);
+    expect(payment.body).toMatchObject({ methods: [], latest: { id: 1 } });
+    expect((await request(app).get("/api/usage").set("Authorization", USER)).body.billingEnabled).toBe(false);
   });
 
   it("files the request under the logged-in account at the server's price", async () => {

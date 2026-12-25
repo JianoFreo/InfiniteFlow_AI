@@ -1,11 +1,17 @@
 package com.jianofreo.job.service;
 
 import com.jianofreo.job.dto.billing.ProRequestRequest;
+import com.jianofreo.job.entity.PlanSettings;
 import com.jianofreo.job.entity.ProRequest;
 import com.jianofreo.job.entity.ProRequestStatus;
+import com.jianofreo.job.entity.SiteSettings;
 import com.jianofreo.job.entity.User;
 import com.jianofreo.job.exception.ApiException;
+import com.jianofreo.job.repository.AdminActionRepository;
+import com.jianofreo.job.repository.BanRepository;
+import com.jianofreo.job.repository.PlanSettingsRepository;
 import com.jianofreo.job.repository.ProRequestRepository;
+import com.jianofreo.job.repository.SiteSettingsRepository;
 import com.jianofreo.job.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +20,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,7 +36,11 @@ class BillingServiceTest {
 
     private final UserRepository users = mock(UserRepository.class);
     private final ProRequestRepository requests = mock(ProRequestRepository.class);
-    private final BillingService billing = new BillingService(users, requests);
+    private final BanRepository bans = mock(BanRepository.class);
+    private final SiteSettingsRepository site = mock(SiteSettingsRepository.class);
+    private final PlanSettingsRepository plans = mock(PlanSettingsRepository.class);
+    private final BillingService billing = new BillingService(users, requests, bans,
+            new SettingsService(site, plans, mock(AdminActionRepository.class), QuotaServiceTest.PLANS));
     private final User user = new User(4, "a@b.co", "hash", null, Instant.now());
 
     @BeforeEach
@@ -57,6 +68,19 @@ class BillingServiceTest {
     void sendingAReferenceNumberWaitsAndGivesNothingYet() {
         assertThat(billing.submit(BODY).getStatus()).isEqualTo("pending");
         assertThat(user.getProUntil()).isNull();
+    }
+
+    @Test
+    void nobodyPaysWhenPaymentsOrProAreOffOrTheyAreBanned() {
+        when(site.findById(1)).thenReturn(Optional.of(new SiteSettings(1, true, true, false, null)));
+        assertConflict(() -> billing.submit(BODY), "payments are paused");
+        when(site.findById(1)).thenReturn(Optional.empty());
+        when(plans.findAll()).thenReturn(List.of(new PlanSettings("pro", false, 1, 1, 2, 1)));
+        assertConflict(() -> billing.submit(BODY), "payments are paused");
+        when(plans.findAll()).thenReturn(List.of());
+        when(bans.existsById("u:4")).thenReturn(true);
+        assertConflict(() -> billing.submit(BODY), "can't buy Pro");
+        verify(requests, never()).saveAndFlush(any());
     }
 
     @Test

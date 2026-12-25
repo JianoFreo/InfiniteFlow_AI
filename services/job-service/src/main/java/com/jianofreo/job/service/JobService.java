@@ -138,13 +138,18 @@ public class JobService {
     }
 
     public JobResponse cancelJob(Integer id) {
+        return cancelJob(id, "Cancelled by user");
+    }
+
+    /** @param reason what the owner reads on the video */
+    public JobResponse cancelJob(Integer id, String reason) {
         for (int attempt = 0; ; attempt++) {
             Job job = findJob(id);
             if (job.getStatus().isTerminal()) {
                 return JobMapper.toResponse(job);
             }
             job.setStatus(JobStatus.CANCELLED);
-            job.setErrorMessage("Cancelled by user");
+            job.setErrorMessage(reason);
             job.setFinishedAt(Instant.now());
             job.setUpdatedAt(Instant.now());
             try {

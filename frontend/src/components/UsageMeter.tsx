@@ -18,8 +18,8 @@ const UsageMeter = ({ onPlans }: { onPlans: () => void }) => {
     <div className="border-t border-line px-5 py-3">
       <div className="flex items-baseline justify-between gap-3 text-xs">
         <span className="font-medium text-ink">{PLAN_LABEL[plan]} plan</span>
-        <span className={cn(out ? "text-bad" : low ? "text-warn" : "text-ink-dim")}>
-          {out ? "None left today" : `${formatSeconds(remainingSeconds)} left today`}
+        <span className={cn(usage.blocked ? "text-warn" : out ? "text-bad" : low ? "text-warn" : "text-ink-dim")}>
+          {usage.blocked ? "Uploads are off" : out ? "None left today" : `${formatSeconds(remainingSeconds)} left today`}
         </span>
       </div>
       <div

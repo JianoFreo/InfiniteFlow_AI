@@ -2,23 +2,41 @@
 
 The site runs on one AWS server. Your PC can be off.
 
-## Do I need SSH?
+## What updates by itself, and what doesn't
 
-This assumes automatic updates are set up ([DEPLOY_AWS.md](DEPLOY_AWS.md), "Update automatically"). Until then, every change needs command **B**.
+**The rule:** if the change is in a file that git commits, pushing to `main` updates the live site. Settings, passwords and QR images are not in git, so you change them by hand.
 
-| What changed | SSH? | What to do |
-| --- | --- | --- |
-| Code: frontend, backend, Java, Python | **No** | Commit and push to `main` |
-| `docker-compose` files, `Caddyfile`, Dockerfiles | **No** | Commit and push to `main` |
-| Database tables or columns added in the Java code | **No** | Commit and push. They are added at startup |
-| `infra/.env`: passwords, keys, price, plan limits, alerts | **Yes** | **A**, then **B** |
-| A new setting in the code that reads `infra/.env` | **Yes** | **A** first, then commit and push |
-| GCash or Maya QR image | **Yes** | **C**. No restart |
-| The update is red on GitHub | **Maybe** | Fix the code and push again. Read the logs with **D** if you need the reason |
-| The site is down | **Yes** | **D** |
-| Ubuntu says "System restart required" | **Yes** | **E**, about once a month |
+This needs the one-time setup in [DEPLOY_AWS.md](DEPLOY_AWS.md), "Update automatically". Until the **deploy** step on GitHub is green, run **B** after every push.
 
-Git never sends `infra/.env` or the QR images. That is on purpose: the repository is public.
+### Automatic: commit and push to `main`
+
+| What changed | Notes |
+| --- | --- |
+| Website, admin pages, text, design (`frontend/`) | |
+| API, alerts, emails (`backend/`) | |
+| Java services and the Python engine (`services/`) | |
+| New packages (`package.json`, `pom.xml`, `requirements.txt`) | |
+| New database tables or columns in the Java code | Added when the new version starts |
+| `docker-compose` files, Dockerfiles, `Caddyfile` | A new public port must also be opened in AWS |
+
+### No deploy at all: use `/admin`
+
+Plan limits, bans, Pro days, payments, and turning uploads, sign-ups or payments on or off. They work at once ([ADMIN.md](ADMIN.md)).
+
+### By hand
+
+| What changed | How |
+| --- | --- |
+| Admin email or password, Pro price, Brevo or Telegram keys, `INTERNAL_KEY`, `AUTH_SECRET` | **A**, then **B**. A new `AUTH_SECRET` logs everybody out |
+| Neon password | Reset it in Neon, put the new one in `JOBS_DB_URL` **and** `MEDIA_DB_URL` with **A**, then **B** right away |
+| New code that needs a new setting | Add it to `docker-compose.yml` and `.env.example`. **A** first, then commit and push. No **B** |
+| GCash or Maya QR image | **C**. No restart |
+| Renaming or deleting a database column or table | Never automatic. Back up first, then use Neon's SQL editor |
+| Domain | DNS at the domain provider, then `DOMAIN` with **A**, then **B**. Also the address in `deploy.yml` |
+| Server size, disk, open ports | AWS console |
+| Ubuntu says "System restart required" | **E**, about once a month |
+| The update is red on GitHub | Fix the code and push again. **D** shows the reason |
+| The site is down | **D** |
 
 ## Normal update
 
@@ -32,15 +50,19 @@ It is not instant: the tests run first, then the server builds. Before switching
 Run these in PowerShell on your PC (`PS C:\`), from the project folder. Set these two first, in every new window:
 
 ```powershell
-$key = "C:\path\to\tweenly.pem"
+$key = "$HOME\Downloads\tweenly (1).pem"
 $server = "ubuntu@tweenly.jianofreo.com"
 ```
 
-**A. Send the settings file**
+**A. Change a setting on the server** (it saves a copy of the old file first)
 
 ```powershell
-scp -i $key infra\.env "${server}:~/tweenly/infra/.env"
+ssh -t -i $key $server "mkdir -p ~/tweenly-deploy && cp ~/tweenly/infra/.env ~/tweenly-deploy/env.backup && nano ~/tweenly/infra/.env"
 ```
+
+Change the line, then `Ctrl+O`, `Enter`, `Ctrl+X`. Nothing changes on the site until **B**.
+
+The file on the server is the real one. Don't copy the `infra/.env` of your PC over it: that one can have old passwords.
 
 **B. Update now**
 
@@ -48,12 +70,16 @@ scp -i $key infra\.env "${server}:~/tweenly/infra/.env"
 ssh -i $key $server "bash ~/tweenly/infra/deploy.sh"
 ```
 
-It puts the old code back when something fails, but not the old `infra/.env`. Keep a copy of the working one before you change it.
+It puts the old code back when something fails, but not the old settings. If a setting broke the site, put the copy back, then run **B** again:
+
+```powershell
+ssh -i $key $server "cp ~/tweenly-deploy/env.backup ~/tweenly/infra/.env"
+```
 
 **C. Send a QR image** (the name must be `gcash.png` or `maya.png`)
 
 ```powershell
-scp -i $key gcash.png "${server}:~/tweenly/infra/payment-qr/"
+scp -i $key infra\payment-qr\gcash.png "${server}:~/tweenly/infra/payment-qr/"
 ```
 
 **D. See what is running, and the logs**

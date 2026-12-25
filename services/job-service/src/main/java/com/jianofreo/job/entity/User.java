@@ -29,11 +29,14 @@ public class User {
 
     private Instant createdAt;
 
-    /** Pro limits apply until this moment. Null = never paid. Written only by BillingService. */
+    /** Pro limits apply until this moment. Null = never paid. Written only by BillingService and ModerationService. */
     @Column(name = "plan_renews_at")
     private Instant proUntil;
 
+    /** A daily limit of their own, set by the admin. Null = the plan's limit. */
+    private Integer dailySeconds;
+
     public User(Integer id, String email, String passwordHash, String name, Instant createdAt) {
-        this(id, email, passwordHash, name, createdAt, null);
+        this(id, email, passwordHash, name, createdAt, null, null);
     }
 }

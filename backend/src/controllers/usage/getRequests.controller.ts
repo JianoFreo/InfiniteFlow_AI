@@ -7,7 +7,7 @@ import { clientKey } from "../../utils/clientKey.js";
 import { forwardServiceError } from "../../utils/forwardServiceError.js";
 
 export interface UsageView extends ServiceUsage {
-  /** False when payments aren't set up: the UI hides "Upgrade". */
+  /** False when payments aren't set up or are switched off: the UI hides "Upgrade". */
   billingEnabled: boolean;
   /** Shown on the Pro plan card, e.g. "₱499 / 30 days". */
   proPriceLabel: string;
@@ -18,7 +18,7 @@ export const getUsage = async (req: Request, res: Response<UsageView | { message
   const identity: Identity = res.locals.identity;
   try {
     const usage = await jobService.usage(identity.owner, clientKey(req));
-    return res.status(200).json({ ...usage, billingEnabled: billingEnabled(), proPriceLabel: proPriceLabel() });
+    return res.status(200).json({ ...usage, billingEnabled: billingEnabled() && usage.paymentsOn, proPriceLabel: proPriceLabel() });
   } catch (err) {
     return forwardServiceError(err, res, "Could not load your usage");
   }

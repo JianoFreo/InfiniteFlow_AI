@@ -67,6 +67,27 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
 
     List<Job> findTop100ByOrderByIdDesc();
 
+    List<Job> findTop100ByStatusInOrderByIdDesc(Collection<JobStatus> statuses);
+
+    @Query("select distinct j.clientKey from Job j where j.ownerId = :owner and j.clientKey is not null and j.createdAt > :since")
+    List<String> clientKeysOf(@Param("owner") String owner, @Param("since") Instant since);
+
+    interface TopUsage {
+        /** "u:<userId>", or "c:<clientKey>" for all guests of one address together. */
+        String getSubject();
+
+        long getTotalMs();
+
+        long getVideos();
+    }
+
+    /** Counted like the daily limit: failed videos don't count. */
+    @Query(nativeQuery = true, value = """
+            select case when owner_id like 'g:%' then concat('c:', client_key) else owner_id end as "subject",
+                   coalesce(sum(duration_ms), 0) as "totalMs", count(*) as "videos"
+            from jobs where created_at > :since and status <> 'FAILED' group by 1 order by 2 desc, 1 limit 10""")
+    List<TopUsage> topUsage(@Param("since") Instant since);
+
     /** Guest to account: every job of the guest browser becomes the account's. Returns how many moved. */
     @Modifying
     @Transactional

@@ -60,6 +60,20 @@ describe("plan limits on upload", () => {
     expect(mediaService.uploadStream).not.toHaveBeenCalled();
   });
 
+  it.each(["banned", "paused"] as const)("refuses a %s caller before the upload", async (code) => {
+    vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ blocked: { code, message: "Back at 8 PM" } }));
+    const res = await agent.post("/api/jobs?factor=2").attach("file", Buffer.from("x"), "a.mp4");
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ code, message: "Back at 8 PM" });
+    expect(mediaService.uploadStream).not.toHaveBeenCalled();
+  });
+
+  it("doesn't offer a plan that is switched off", async () => {
+    vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ remainingSeconds: 0, signupsOn: false }));
+    const res = await agent.post("/api/jobs?factor=2").attach("file", Buffer.from("x"), "a.mp4");
+    expect(res.body.message).toBe("You've used today's allowance.");
+  });
+
   it("sends the same private client key for usage and job creation", async () => {
     vi.mocked(mediaService.uploadStream).mockResolvedValue({ id: 3 } as never);
     vi.mocked(jobService.createJob).mockResolvedValue(serviceJob({ status: "QUEUED", progress: 0 }));

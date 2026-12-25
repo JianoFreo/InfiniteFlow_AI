@@ -1,16 +1,20 @@
 package com.jianofreo.job.service;
 
+import com.jianofreo.job.dto.admin.ControlsResponse;
 import com.jianofreo.job.dto.billing.ProRequestRequest;
 import com.jianofreo.job.dto.billing.ProRequestResponse;
+import com.jianofreo.job.entity.Ban;
 import com.jianofreo.job.entity.ProRequest;
 import com.jianofreo.job.entity.ProRequestStatus;
 import com.jianofreo.job.entity.User;
 import com.jianofreo.job.exception.ApiException;
+import com.jianofreo.job.repository.BanRepository;
 import com.jianofreo.job.repository.ProRequestRepository;
 import com.jianofreo.job.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,11 +39,22 @@ public class BillingService {
 
     private final UserRepository userRepository;
     private final ProRequestRepository requestRepository;
+    private final BanRepository banRepository;
+    private final SettingsService settings;
 
     @Transactional
     public ProRequestResponse submit(ProRequestRequest body) {
         // Locking the account makes "one waiting request" hold even for a double click
         User user = lockUser(body.getUserId());
+        // Never take money from someone who can't use what they pay for
+        if (banRepository.existsById(Ban.user(user.getId()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, QuotaService.BANNED, "This account can't buy Pro.");
+        }
+        ControlsResponse controls = settings.current();
+        if (!controls.canBuyPro()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, QuotaService.PAUSED, controls.say("Pro payments are paused right now.")
+                    + " If you already paid, keep your receipt and send the number later.");
+        }
         if (requestRepository.existsByUserIdAndStatus(user.getId(), ProRequestStatus.PENDING)) {
             throw ApiException.conflict("You already have a payment waiting for approval.");
         }

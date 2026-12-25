@@ -19,6 +19,10 @@ export const serviceUsage = (overrides: Partial<ServiceUsage> = {}): ServiceUsag
     activeJobs: 0,
     proUntil: null,
     plans: PLANS,
+    blocked: null,
+    signupsOn: true,
+    paymentsOn: true,
+    plansOff: [],
     ...overrides,
   };
 };

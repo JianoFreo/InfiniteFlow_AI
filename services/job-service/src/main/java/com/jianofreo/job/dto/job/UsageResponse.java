@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 /** How much of today's allowance the caller has used, and what every plan offers (so the UI never hard-codes limits). */
@@ -25,4 +26,10 @@ public class UsageResponse {
     private Instant proUntil;
     /** Every plan in order: guest, free, pro. */
     private Map<String, PlanLimits> plans;
+    /** Null when they can make videos. Otherwise why not: banned, or switched off by the admin. */
+    private Blocked blocked;
+    private boolean signupsOn;
+    private boolean paymentsOn;
+    /** Plans that are switched off, e.g. ["guest"]. */
+    private List<String> plansOff;
 }

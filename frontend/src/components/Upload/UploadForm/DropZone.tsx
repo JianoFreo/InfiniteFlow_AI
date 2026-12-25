@@ -75,20 +75,21 @@ const DropZone = ({ file, disabled, onFile, maxClipLabel, onDuration }: DropZone
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => inputRef.current?.click()}
       onDragOver={(event) => {
         event.preventDefault();
-        setDragging(true);
+        if (!disabled) setDragging(true);
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={(event) => {
         event.preventDefault();
         setDragging(false);
-        pick(event.dataTransfer.files);
+        if (!disabled) pick(event.dataTransfer.files);
       }}
       className={cn(
-        "flex w-full flex-col items-center justify-center gap-2 rounded-xl border px-6 py-12 text-center transition-colors",
-        dragging ? "border-ink-dim bg-panel-2" : "border-line-strong hover:bg-panel-2/60",
+        "flex w-full flex-col items-center justify-center gap-2 rounded-xl border px-6 py-12 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        dragging ? "border-ink-dim bg-panel-2" : "border-line-strong enabled:hover:bg-panel-2/60",
       )}
     >
       <Upload className="size-5 text-ink-faint" strokeWidth={1.75} />
@@ -99,6 +100,7 @@ const DropZone = ({ file, disabled, onFile, maxClipLabel, onDuration }: DropZone
       <input
         ref={inputRef}
         type="file"
+        disabled={disabled}
         accept="video/*"
         className="hidden"
         onChange={(event) => {

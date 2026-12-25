@@ -21,6 +21,10 @@ export interface Usage {
   proUntil: string | null;
   plans: Record<PlanName, PlanLimits>;
   billingEnabled: boolean;
+  /** Null when this person can make videos. Otherwise they are banned, or the admin switched it off. */
+  blocked: { code: string; message: string } | null;
+  signupsOn: boolean;
+  plansOff: PlanName[];
   proPriceLabel: string;
 }
 
@@ -28,6 +32,9 @@ export const PLAN_LABEL: Record<PlanName, string> = { guest: "Guest", free: "Fre
 
 /** Error codes the BFF uses for plan limits. */
 export const LIMIT_CODES = ["too_many_running", "plan_limit", "quota_exceeded"];
+
+/** Error codes for "you can't make videos at all right now". */
+export const BLOCKED_CODES = ["banned", "paused"];
 
 /** 45 -> "45 s", 180 -> "3 min", 90 -> "1 min 30 s" (same wording as the server). */
 export const formatSeconds = (seconds: number) => {

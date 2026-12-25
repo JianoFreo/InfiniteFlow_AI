@@ -55,3 +55,27 @@ export const Table = ({ head, children }: { head: string[]; children: ReactNode 
     </table>
   </div>
 );
+
+export const danger = cn(button, "border border-bad/40 text-bad hover:bg-bad/10");
+/** The same buttons, small enough for a table row. */
+export const small = "whitespace-nowrap px-3 py-1.5 text-xs";
+
+/** On or off, with what it does next to it. */
+export const Switch = ({ label, note, on, disabled, onChange }: { label: string; note?: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) => (
+  <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-4 text-left disabled:opacity-60">
+    <span className="min-w-0">
+      <span className="block text-sm font-medium">{label}</span>
+      {note && <span className="mt-0.5 block text-xs text-ink-dim">{note}</span>}
+    </span>
+    <span className="flex shrink-0 items-center gap-2">
+      <span className={cn("text-xs font-medium", on ? "text-ok" : "text-warn")}>{on ? "On" : "Off"}</span>
+      <span aria-hidden className={cn("flex h-6 w-11 items-center border p-0.5", on ? "justify-end border-ok/60 bg-ok/15" : "justify-start border-line-strong bg-canvas")}>
+        <span className={cn("size-4.5", on ? "bg-ok" : "bg-ink-dim")} />
+      </span>
+    </span>
+  </button>
+);
+
+export const Tag = ({ children }: { children: ReactNode }) => (
+  <span className="ml-2 inline-block border border-bad/40 px-1.5 text-xs font-medium text-bad">{children}</span>
+);

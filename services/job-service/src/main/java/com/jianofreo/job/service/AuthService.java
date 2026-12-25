@@ -1,5 +1,6 @@
 package com.jianofreo.job.service;
 
+import com.jianofreo.job.dto.admin.ControlsResponse;
 import com.jianofreo.job.dto.auth.LoginRequest;
 import com.jianofreo.job.dto.auth.RegisterRequest;
 import com.jianofreo.job.dto.auth.UserResponse;
@@ -23,8 +24,14 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SettingsService settings;
 
     public UserResponse register(RegisterRequest request) {
+        ControlsResponse controls = settings.current();
+        if (!controls.signupsOn()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, QuotaService.PAUSED,
+                    controls.say("New accounts are paused right now. Please try again later."));
+        }
         String email = normalize(request.getEmail());
         if (userRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");

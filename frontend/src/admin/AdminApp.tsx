@@ -1,10 +1,12 @@
-import { Film, Infinity as InfinityIcon, LayoutGrid, LogOut, Users as UsersIcon, Wallet } from "lucide-react";
+import { Activity, Film, Infinity as InfinityIcon, LayoutGrid, LogOut, SlidersHorizontal, Users as UsersIcon, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { cn } from "../lib/utils";
 import { ADMIN_EXPIRED, getAdminToken, setAdminToken } from "./adminApi";
 import AdminLogin from "./AdminLogin";
+import Controls from "./pages/Controls";
 import Dashboard from "./pages/Dashboard";
+import Monitor from "./pages/Monitor";
 import Payments from "./pages/Payments";
 import Users from "./pages/Users";
 import Videos from "./pages/Videos";
@@ -13,9 +15,11 @@ import { useAdminData } from "./useAdminData";
 
 const NAV = [
   { page: "dashboard", label: "Dashboard", icon: LayoutGrid },
+  { page: "monitor", label: "Monitor", icon: Activity },
   { page: "payments", label: "Payments", icon: Wallet },
   { page: "users", label: "Users", icon: UsersIcon },
   { page: "videos", label: "Videos", icon: Film },
+  { page: "controls", label: "Controls", icon: SlidersHorizontal },
 ] as const;
 
 export type AdminPageName = (typeof NAV)[number]["page"];
@@ -71,6 +75,8 @@ const Shell = ({ onLogout }: { onLogout: () => void }) => {
         {page === "payments" && <Payments onDecided={() => void overview.reload()} />}
         {page === "users" && <Users />}
         {page === "videos" && <Videos />}
+        {page === "monitor" && <Monitor />}
+        {page === "controls" && <Controls />}
       </main>
     </div>
   );

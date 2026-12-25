@@ -3,7 +3,7 @@ package com.jianofreo.job.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * What each plan may do, from application.properties ("app.plans.guest.daily-seconds=30" ...).
+ * What each plan may do until the admin changes it on /admin (see SettingsService), from application.properties ("app.plans.guest.daily-seconds=30" ...).
  * Usage is counted in source-video seconds over a rolling 24 hours, like the usage caps of AI products.
  */
 @ConfigurationProperties(prefix = "app.plans")
