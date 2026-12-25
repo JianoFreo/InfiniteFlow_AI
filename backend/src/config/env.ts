@@ -22,13 +22,13 @@ export const ENV = {
   TRUST_PROXY: process.env.TRUST_PROXY ?? "loopback, linklocal, uniquelocal",
 
   // Paying for Pro by GCash or Maya, approved by hand. Off until ADMIN_EMAIL is set and there is a QR image.
-  /** The admin's login for /admin, and where payment alerts go. Not a Tweenly account: the admin is never in the database. */
+  /** The admin's login for /admin, and where alerts go. Not a Tweenly account: the admin is never in the database. */
   ADMIN_EMAIL: optional(process.env.ADMIN_EMAIL)?.toLowerCase(),
   /** At least 12 characters, or the admin login stays off. Changing it logs the admin out everywhere. */
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "",
   /** Folder with gcash.png and/or maya.png (or .jpg, .jpeg, .webp). */
   PAYMENT_QR_DIR: optional(process.env.PAYMENT_QR_DIR) ?? "../infra/payment-qr",
-  /** Optional: a message to the admin for every new payment. */
+  /** Optional: a message to the admin for every new video and payment. */
   TELEGRAM_BOT_TOKEN: optional(process.env.TELEGRAM_BOT_TOKEN),
   TELEGRAM_CHAT_ID: optional(process.env.TELEGRAM_CHAT_ID),
   /** Optional: the same alert by email to ADMIN_EMAIL, through Brevo. EMAIL_FROM must be a sender verified in Brevo. */

@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
 import { jobService } from "../../clients/jobService.client.js";
+import type { PlanName } from "../../clients/jobService.client.js";
 import { mediaService } from "../../clients/mediaService.client.js";
 import type { Identity } from "../../middlewares/identity.middleware.js";
 import type { JobOptions } from "../../middlewares/validateJobOptions.middleware.js";
+import { notifyVideo } from "../../services/admin/notifyVideo.js";
 import { clientKey } from "../../utils/clientKey.js";
 import { forwardServiceError } from "../../utils/forwardServiceError.js";
 import { toJobView } from "../../utils/toJobView.js";
@@ -29,10 +31,12 @@ export const addJob = async (
     return res.status(400).json({ message: "Upload the video as multipart/form-data with a 'file' field" });
   }
   const key = clientKey(req);
+  let plan: PlanName;
 
   try {
     const usage = await jobService.usage(identity.owner, key);
-    const more = NEXT_PLAN[usage.plan];
+    plan = usage.plan;
+    const more = NEXT_PLAN[plan];
     if (usage.activeJobs >= usage.limits.maxActive) {
       return res.status(409).json({
         code: "too_many_running",
@@ -59,6 +63,7 @@ export const addJob = async (
 
   try {
     const job = await jobService.createJob({ sourceMediaId: mediaId, factor, mode, preprocess, ownerId: identity.owner, clientKey: key });
+    void notifyVideo(job, identity.user, plan);
     return res.status(201).json({ message: "Job created", job: toJobView(job) });
   } catch (err) {
     await mediaService.deleteMedia(mediaId).catch(() => undefined);

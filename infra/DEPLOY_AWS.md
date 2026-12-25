@@ -76,8 +76,8 @@ Skip this and the site still works: everyone is a guest or on the free plan. Do 
    scp -i C:\path\to\tweenly.pem gcash.png maya.png ubuntu@SERVER_IP:~/tweenly/infra/payment-qr/
    ```
 3. Set `PRO_PRICE_PHP` in `infra/.env`.
-4. Optional Telegram alerts: message **@BotFather**, send `/newbot` and copy the token into `TELEGRAM_BOT_TOKEN`. Send your new bot any message, open `https://api.telegram.org/botTOKEN/getUpdates` and copy `chat.id` into `TELEGRAM_CHAT_ID`.
-5. Optional email alerts to `ADMIN_EMAIL`: in **Brevo**, verify a sender address and create an API key. Put them in `EMAIL_FROM` and `BREVO_API_KEY`.
+4. Optional Telegram alerts for every new video and payment: message **@BotFather**, send `/newbot` and copy the token into `TELEGRAM_BOT_TOKEN`. Send your new bot any message, open `https://api.telegram.org/botTOKEN/getUpdates` and copy `chat.id` into `TELEGRAM_CHAT_ID`.
+5. Optional email alerts to `ADMIN_EMAIL`, for the same things: in **Brevo**, verify a sender address and create an API key. Put them in `EMAIL_FROM` and `BREVO_API_KEY`.
 6. Run the start command again.
 
 For every payment, find the amount and reference number in your own GCash or Maya history, then approve it on `https://YOUR_DOMAIN/admin`.

@@ -19,3 +19,19 @@ export const paymentAlertEmail = (
       <p><a href="${escapeHtml(payment.adminUrl)}">Approve or reject it</a></p>
     </div>`,
 });
+
+export const videoAlertEmail = (
+  to: string,
+  video: { file: string; from: string; details: string; adminUrl: string },
+): Email => ({
+  to,
+  subject: `Tweenly: new video from ${video.from}`,
+  html: `
+    <div style="font-family:Arial,sans-serif;max-width:480px;color:#111">
+      <h2>Someone sent a video</h2>
+      <p>File: <strong>${escapeHtml(video.file)}</strong><br>
+      From: ${escapeHtml(video.from)}<br>
+      Details: ${escapeHtml(video.details)}</p>
+      <p><a href="${escapeHtml(video.adminUrl)}">See all videos</a></p>
+    </div>`,
+});
