@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import { ENV } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/error.middleware.js";
+import { withSettings } from "./middlewares/settings.middleware.js";
 import adminRouter from "./routes/admin.route.js";
 import authRouter from "./routes/auth.route.js";
 import billingRouter from "./routes/billing.route.js";
@@ -33,6 +34,7 @@ export const createApp = () => {
 
   app.use("/api/health", healthRouter);
   app.use("/internal", internalRouter); // job-service only, see requireInternalKey
+  app.use("/api", withSettings);
   app.use("/api/auth", authRouter);
   app.use("/api/jobs", jobRouter);
   app.use("/api/usage", usageRouter);

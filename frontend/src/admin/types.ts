@@ -99,3 +99,16 @@ export interface BlockedGuest {
   email: string | null;
   createdAt: string;
 }
+
+export interface AdminSettings {
+  email: string;
+  /** In pesos. */
+  proPrice: number;
+  emailFrom: string;
+  emailFromName: string;
+  telegramChatId: string;
+  brevoKeySet: boolean;
+  telegramTokenSet: boolean;
+  /** data: URLs, or null when the method isn't offered. */
+  qr: Record<"gcash" | "maya", string | null>;
+}

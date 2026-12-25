@@ -2,6 +2,7 @@ import type { PlanName } from "../../clients/jobService.client.js";
 import { ENV } from "../../config/env.js";
 import type { ServiceJob } from "../../controllers/job/dto/shared.dto.js";
 import type { Identity } from "../../middlewares/identity.middleware.js";
+import { adminEmail } from "./adminAccount.js";
 import { sendTelegram } from "../billing/telegram.js";
 import { videoAlertEmail } from "../email/emailTemplates.js";
 import { sendEmail } from "../email/sendEmail.js";
@@ -21,5 +22,5 @@ export const notifyVideo = async (job: ServiceJob, user: Identity["user"], plan:
     adminUrl: `${ENV.APP_URL}/admin?page=videos`,
   };
   const text = [`Tweenly: new video`, `File: ${video.file}`, `From: ${video.from}`, `Details: ${video.details}`, video.adminUrl].join("\n");
-  await Promise.all([sendTelegram(text), sendEmail(videoAlertEmail(ENV.ADMIN_EMAIL ?? "", video))]);
+  await Promise.all([sendTelegram(text), sendEmail(videoAlertEmail(adminEmail() ?? "", video))]);
 };

@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { jobService } from "../../clients/jobService.client.js";
 import type { ServiceProRequest } from "../../clients/jobService.client.js";
 import type { Identity } from "../../middlewares/identity.middleware.js";
-import { billingEnabled, cleanReference, payMethods, PRO_AMOUNT, PRO_DAYS } from "../../services/billing/proPlan.js";
+import { billingEnabled, cleanReference, payMethods, proAmount, PRO_DAYS } from "../../services/billing/proPlan.js";
 import { notifyAdmin } from "../../services/billing/notifyAdmin.js";
 import { forwardServiceError } from "../../utils/forwardServiceError.js";
 
@@ -25,7 +25,7 @@ export const createProRequest = async (req: Request, res: Response<RequestRespon
       userId: identity.user.id,
       method,
       reference,
-      amount: PRO_AMOUNT,
+      amount: proAmount(),
       days: PRO_DAYS,
     });
     void notifyAdmin(request);

@@ -4,7 +4,7 @@ The site runs on one AWS server. Your PC can be off.
 
 ## What updates by itself, and what doesn't
 
-**The rule:** if the change is in a file that git commits, pushing to `main` updates the live site. Settings, passwords and QR images are not in git, so you change them by hand.
+**The rule:** if the change is in a file that git commits, pushing to `main` updates the live site. The admin login, price, alert keys and QR images are changed on `/admin`. Only the few server settings at the bottom are done by hand.
 
 This needs the one-time setup in [DEPLOY_AWS.md](DEPLOY_AWS.md), "Update automatically". Until the **deploy** step on GitHub is green, run **B** after every push.
 
@@ -21,22 +21,26 @@ This needs the one-time setup in [DEPLOY_AWS.md](DEPLOY_AWS.md), "Update automat
 
 ### No deploy at all: use `/admin`
 
-Plan limits, bans, Pro days, payments, and turning uploads, sign-ups or payments on or off. They work at once ([ADMIN.md](ADMIN.md)).
+These work at once ([ADMIN.md](ADMIN.md)):
 
-### By hand
+- **Settings**: admin email and password, Pro price, Brevo and Telegram keys, GCash and Maya QR images
+- **Controls**: plan limits, and turning uploads, sign-ups or payments on or off
+- **Users**, **Videos**, **Payments**: bans, Pro days, cancelling, approving
+
+### By hand: rare
 
 | What changed | How |
 | --- | --- |
-| Admin email or password, Pro price, Brevo or Telegram keys, `INTERNAL_KEY`, `AUTH_SECRET` | **A**, then **B**. A new `AUTH_SECRET` logs everybody out |
+| Forgot the admin password | Put a new `ADMIN_PASSWORD` in the settings file with **A**, then **B**. The login from the file counts again |
+| `INTERNAL_KEY`, `AUTH_SECRET` | **A**, then **B**. A new `AUTH_SECRET` logs everybody out, ends guest blocks, and everything on **Settings** must be entered again |
 | Neon password | Reset it in Neon, put the new one in `JOBS_DB_URL` **and** `MEDIA_DB_URL` with **A**, then **B** right away |
 | New code that needs a new setting | Add it to `docker-compose.yml` and `.env.example`. **A** first, then commit and push. No **B** |
-| GCash or Maya QR image | **C**. No restart |
 | Renaming or deleting a database column or table | Never automatic. Back up first, then use Neon's SQL editor |
 | Domain | DNS at the domain provider, then `DOMAIN` with **A**, then **B**. Also the address in `deploy.yml` |
 | Server size, disk, open ports | AWS console |
-| Ubuntu says "System restart required" | **E**, about once a month |
-| The update is red on GitHub | Fix the code and push again. **D** shows the reason |
-| The site is down | **D** |
+| Ubuntu says "System restart required" | **D**, about once a month |
+| The update is red on GitHub | Fix the code and push again. **C** shows the reason |
+| The site is down | **C** |
 
 ## Normal update
 
@@ -76,13 +80,7 @@ It puts the old code back when something fails, but not the old settings. If a s
 ssh -i $key $server "cp ~/tweenly-deploy/env.backup ~/tweenly/infra/.env"
 ```
 
-**C. Send a QR image** (the name must be `gcash.png` or `maya.png`)
-
-```powershell
-scp -i $key infra\payment-qr\gcash.png "${server}:~/tweenly/infra/payment-qr/"
-```
-
-**D. See what is running, and the logs**
+**C. See what is running, and the logs**
 
 ```powershell
 ssh -i $key $server "docker ps"
@@ -92,7 +90,7 @@ ssh -i $key $server "tail -n 100 ~/tweenly-deploy/failed.log"
 
 The last one is the log of the last update that did not work. Logs can contain visitors' emails: don't post them publicly.
 
-**E. Install system updates and restart the server** (the site is down for a moment and comes back by itself)
+**D. Install system updates and restart the server** (the site is down for a moment and comes back by itself)
 
 ```powershell
 ssh -i $key $server "sudo apt-get update && sudo apt-get upgrade -y && sudo reboot"

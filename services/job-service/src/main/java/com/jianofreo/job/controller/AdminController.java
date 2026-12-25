@@ -4,12 +4,14 @@ import com.jianofreo.job.dto.admin.*;
 import com.jianofreo.job.service.AdminService;
 import com.jianofreo.job.service.ModerationService;
 import com.jianofreo.job.service.SettingsService;
+import com.jianofreo.job.service.StoredSettingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /** Internal API, called by the BFF only. The BFF checks the admin login. */
 @RestController
@@ -20,6 +22,7 @@ public class AdminController {
     private final AdminService adminService;
     private final SettingsService settingsService;
     private final ModerationService moderationService;
+    private final StoredSettingService storedSettingService;
 
     @GetMapping("overview")
     public OverviewResponse overview() {
@@ -56,6 +59,18 @@ public class AdminController {
     @PutMapping("controls/plans/{plan}")
     public ControlsResponse savePlan(@PathVariable String plan, @Valid @RequestBody PlanRuleRequest request) {
         return settingsService.savePlan(plan, request);
+    }
+
+    /** Login, price, alert keys and QR images, encrypted by the BFF. */
+    @GetMapping("settings")
+    public Map<String, String> storedSettings() {
+        return storedSettingService.all();
+    }
+
+    @PutMapping("settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveStoredSettings(@Valid @RequestBody StoredSettingsRequest request) {
+        storedSettingService.save(request);
     }
 
     // ---- one account

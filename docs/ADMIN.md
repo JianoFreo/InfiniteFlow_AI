@@ -2,7 +2,7 @@
 
 ## Log in
 
-Open `/admin` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `infra/.env`. It is not a Tweenly account, so don't sign up with it. Five wrong passwords lock that address out for up to 15 minutes. To change the password, change the setting ([UPDATING.md](UPDATING.md), A then B).
+The first time, open `/admin` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `infra/.env`. It is not a Tweenly account, so don't sign up with it. Five wrong passwords lock that address out for up to 15 minutes. Change the email or password on **Settings**.
 
 ## A payment, step by step
 
@@ -50,13 +50,24 @@ Guests have no email, so they show as a short code such as **Guest 3fa2b1**, mad
 
 The switches stop new work, not the server. To stop the server itself, use AWS.
 
+## Settings: login, price, QR codes, alert keys
+
+Open **Settings**. Everything there works at once and wins over `infra/.env`.
+
+- **Admin login**: needs the current password, and logs out every other device. Forgot it? See "Forgot the admin password" in [UPDATING.md](UPDATING.md).
+- **Pro price**: counts for new payments. Someone who had the payment page open can still send the old amount, so compare it before you approve.
+- **Payment QR codes**: needs the current password. Scan the new one with your phone before you rely on it. **Remove** stops offering that method.
+- **Alerts**: Brevo and Telegram. Saved keys are never shown again. **Send a test** tells you if they work.
+
+They are stored encrypted in the database, with a key made from `AUTH_SECRET`. The admin password is stored only as a hash.
+
 ## Alerts
 
 | When | Where |
 | --- | --- |
-| Somebody sends a video, guests too | Email to `ADMIN_EMAIL`, and Telegram |
-| Somebody sends a payment reference number | Email to `ADMIN_EMAIL`, and Telegram |
+| Somebody sends a video, guests too | Email to the admin email, and Telegram |
+| Somebody sends a payment reference number | Email to the admin email, and Telegram |
 
-Each works only when its settings are filled in: `BREVO_API_KEY` and `EMAIL_FROM` for email, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for Telegram. `/admin` shows everything even if an alert fails. Users get no emails.
+Each works only when its part of **Settings** is filled in. `/admin` shows everything even if an alert fails. Users get no emails.
 
 No email? Check spam, then **Authorized IPs** in Brevo's security settings, then Brevo's daily limit: every video uses one email.

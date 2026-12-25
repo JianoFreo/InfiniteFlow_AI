@@ -4,6 +4,7 @@ import com.jianofreo.job.exception.GlobalExceptionHandler;
 import com.jianofreo.job.service.AdminService;
 import com.jianofreo.job.service.ModerationService;
 import com.jianofreo.job.service.SettingsService;
+import com.jianofreo.job.service.StoredSettingService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -23,7 +24,8 @@ class AdminControllerTest {
 
     private final SettingsService settings = mock(SettingsService.class);
     private final ModerationService moderation = mock(ModerationService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new AdminController(mock(AdminService.class), settings, moderation))
+    private final StoredSettingService stored = mock(StoredSettingService.class);
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new AdminController(mock(AdminService.class), settings, moderation, stored))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
 
     @ParameterizedTest
@@ -36,10 +38,12 @@ class AdminControllerTest {
             "controls/plans/free | {\"enabled\":true,\"dailySeconds\":\"many\"}",
             "users/4/daily-limit | {\"dailySeconds\":-5}",
             "users/4/ban | not json",
+            "settings | {\"values\":{},\"log\":\"x\"}",
+            "settings | {\"values\":{\"a\":null},\"log\":\"x\"}",
     })
     void refusesBadValues(String path, String body) throws Exception {
         mvc.perform(put("/admin/" + path).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
-        verifyNoInteractions(settings, moderation);
+        verifyNoInteractions(settings, moderation, stored);
     }
 
     @Test

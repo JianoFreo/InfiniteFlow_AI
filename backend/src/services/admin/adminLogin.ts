@@ -1,17 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { ENV } from "../../config/env.js";
-
-const MIN_PASSWORD = 12;
-
-/** The admin login works only when both settings are there and the password is not a short one. */
-export const adminEnabled = () => Boolean(ENV.ADMIN_EMAIL) && ENV.ADMIN_PASSWORD.length >= MIN_PASSWORD;
+import { adminEmail, adminEnabled, isAdminPassword } from "./adminAccount.js";
 
 const same = (a: string, b: string) =>
   timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
 export const checkAdminLogin = (email: string, password: string) => {
-  const emailOk = same(email.trim().toLowerCase(), ENV.ADMIN_EMAIL ?? "");
-  const passwordOk = same(password, ENV.ADMIN_PASSWORD);
+  const emailOk = same(email.trim().toLowerCase(), adminEmail() ?? "");
+  const passwordOk = isAdminPassword(password);
   return adminEnabled() && emailOk && passwordOk;
 };
 

@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { jobService } from "../../clients/jobService.client.js";
 import type { ServiceUser } from "../../clients/jobService.client.js";
-import { ENV } from "../../config/env.js";
+import { adminEmail } from "../../services/admin/adminAccount.js";
 import { forwardServiceError } from "../../utils/forwardServiceError.js";
 import { signToken } from "../../utils/token.js";
 import type * as dto from "./dto/post.dto.js";
@@ -32,7 +32,7 @@ export const register = async (req: Request, res: Response<dto.register.response
     return res.status(400).json({ message: "Email and password are required" });
   }
   // The admin is not a user, so nobody can sign up with the admin's email
-  if (ENV.ADMIN_EMAIL && email.trim().toLowerCase() === ENV.ADMIN_EMAIL) {
+  if (email.trim().toLowerCase() === adminEmail()) {
     return res.status(409).json({ message: "An account with this email already exists" });
   }
   try {

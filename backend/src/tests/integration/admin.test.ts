@@ -27,6 +27,8 @@ vi.mock("../../clients/jobService.client.js", () => ({
     blockGuest: vi.fn(),
     unblockGuest: vi.fn(),
     adminCancelJob: vi.fn(),
+    storedSettings: vi.fn(),
+    saveStoredSettings: vi.fn(),
     health: vi.fn(),
   },
 }));
@@ -34,6 +36,7 @@ vi.mock("../../clients/mediaService.client.js", () => ({ mediaService: { health:
 
 const { jobService } = await import("../../clients/jobService.client.js");
 const { createApp } = await import("../../app.js");
+const { forgetSettings } = await import("../../services/admin/siteSettings.js");
 const { ENV } = await import("../../config/env.js");
 const { signAdminToken, signToken, verifyToken } = await import("../../utils/token.js");
 
@@ -46,6 +49,8 @@ const login = (body: object, ip = "203.0.113.1") => request(app).post("/api/admi
 
 beforeEach(() => {
   vi.resetAllMocks();
+  forgetSettings();
+  vi.mocked(jobService.storedSettings).mockResolvedValue({});
   ENV.ADMIN_PASSWORD = PASSWORD;
 });
 
@@ -98,13 +103,19 @@ describe("the admin is not a user", () => {
     ["put", `/api/admin/guests/${GUEST_KEY}/ban`],
     ["delete", `/api/admin/guests/${GUEST_KEY}/ban`],
     ["post", "/api/admin/videos/7/cancel"],
+    ["get", "/api/admin/settings"],
+    ["put", "/api/admin/settings/login"],
+    ["put", "/api/admin/settings/price"],
+    ["put", "/api/admin/settings/alerts"],
+    ["post", "/api/admin/settings/test-alerts"],
+    ["put", "/api/admin/settings/qr/gcash"],
   ] as const;
 
   it.each(routes)("%s %s is closed to guests, users and forged tokens", async (method, url) => {
     expect((await request(app)[method](url).set("X-Guest-Id", "test-guest-id-0001")).status).toBe(401);
     expect((await request(app)[method](url).set("Authorization", USER)).status).toBe(401);
     expect((await request(app)[method](url).set("Authorization", `${ADMIN}x`)).status).toBe(401);
-    for (const call of Object.values(jobService)) expect(call).not.toHaveBeenCalled();
+    for (const [name, call] of Object.entries(jobService)) if (name !== "storedSettings") expect(call, name).not.toHaveBeenCalled();
   });
 
   it("can't use the admin token as a user, or sign up with the admin's email", async () => {
@@ -158,7 +169,7 @@ describe("admin controls", () => {
       ["post", "/videos/0/cancel", {}],
     ] as const;
     for (const [method, url, body] of bad) expect((await send(method, url, body)).status, `${url} ${JSON.stringify(body)}`).toBe(400);
-    for (const call of Object.values(jobService)) expect(call).not.toHaveBeenCalled();
+    for (const [name, call] of Object.entries(jobService)) if (name !== "storedSettings") expect(call, name).not.toHaveBeenCalled();
   });
 
   it("bans, unbans, changes Pro and cancels", async () => {

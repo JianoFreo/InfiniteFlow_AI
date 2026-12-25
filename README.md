@@ -245,6 +245,9 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 | `POST` `DELETE` | `/api/admin/users/{id}/pro` | Admin only: add days of Pro, or end it |
 | `PUT` | `/api/admin/users/{id}/daily-limit` | Admin only: one account's own limit, `null` = the plan's |
 | `POST` | `/api/admin/videos/{id}/cancel` | Admin only |
+| `GET` | `/api/admin/settings` | Admin only: login email, price, QR codes; for keys only whether they are set |
+| `PUT` | `/api/admin/settings/login`, `/price`, `/alerts`, `/qr/{method}` | Admin only. Login and QR need the current password |
+| `POST` | `/api/admin/settings/test-alerts` | Admin only: sends one test alert |
 | `GET` | `/api/health` | Status of every dependency |
 | `POST` | `/internal/job-events` | job-service only (shared key): "this job changed" |
 

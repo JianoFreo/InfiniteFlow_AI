@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { adminEnabled, checkAdminLogin, clearFailures, isLockedOut, recordFailure } from "../../services/admin/adminLogin.js";
+import { adminEnabled } from "../../services/admin/adminAccount.js";
+import { checkAdminLogin, clearFailures, isLockedOut, recordFailure } from "../../services/admin/adminLogin.js";
 import { clientKey } from "../../utils/clientKey.js";
 import { signAdminToken } from "../../utils/token.js";
 

@@ -1,7 +1,9 @@
 import { createApp } from "./app.js";
 import { ENV } from "./config/env.js";
+import { loadSettings } from "./services/admin/siteSettings.js";
 import { closeAllJobStreams } from "./services/job-sse/index.js";
 
+void loadSettings().catch(() => undefined); // tried again on every request until it works
 const app = createApp();
 
 const server = app.listen(ENV.PORT, () => {

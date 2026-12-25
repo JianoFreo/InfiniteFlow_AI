@@ -189,6 +189,14 @@ export const jobService = {
     const { data } = await jobServiceApi.put<ServiceControls>(`/admin/controls/plans/${plan}`, body);
     return data;
   },
+  /** Encrypted: see services/admin/siteSettings.ts. */
+  async storedSettings() {
+    const { data } = await jobServiceApi.get<Record<string, string>>("/admin/settings");
+    return data;
+  },
+  async saveStoredSettings(values: Record<string, string>, log: string) {
+    await jobServiceApi.put("/admin/settings", { values, log });
+  },
   async banUser(id: number, body: { reason: string | null; blockGuest: boolean }) {
     await jobServiceApi.put(`/admin/users/${id}/ban`, body);
   },

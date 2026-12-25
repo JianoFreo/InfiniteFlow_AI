@@ -1,4 +1,4 @@
-import { ENV } from "../../config/env.js";
+import { setting } from "../admin/siteSettings.js";
 
 export interface Email {
   to: string;
@@ -12,16 +12,18 @@ export interface Email {
  */
 export const sendEmail = async (email: Email): Promise<boolean> => {
   if (!email.to) return false;
-  if (!ENV.BREVO_API_KEY || !ENV.EMAIL_FROM) {
+  const apiKey = setting("BREVO_API_KEY");
+  const from = setting("EMAIL_FROM");
+  if (!apiKey || !from) {
     console.log(`[email] not sent (Brevo is not set up): ${email.subject}`);
     return false;
   }
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
-      headers: { "api-key": ENV.BREVO_API_KEY, "content-type": "application/json" },
+      headers: { "api-key": apiKey, "content-type": "application/json" },
       body: JSON.stringify({
-        sender: { name: ENV.EMAIL_FROM_NAME, email: ENV.EMAIL_FROM },
+        sender: { name: setting("EMAIL_FROM_NAME") ?? "Tweenly", email: from },
         to: [{ email: email.to }],
         subject: email.subject,
         htmlContent: email.html,

@@ -1,5 +1,6 @@
 import { ENV } from "../../config/env.js";
 import type { ServiceProRequest } from "../../clients/jobService.client.js";
+import { adminEmail } from "../admin/adminAccount.js";
 import { paymentAlertEmail } from "../email/emailTemplates.js";
 import { sendEmail } from "../email/sendEmail.js";
 import { sendTelegram } from "./telegram.js";
@@ -22,5 +23,5 @@ export const notifyAdmin = async (request: ServiceProRequest) => {
     `Account: ${payment.account}`,
     `Check your app, then approve: ${payment.adminUrl}`,
   ].join("\n");
-  await Promise.all([sendTelegram(text), sendEmail(paymentAlertEmail(ENV.ADMIN_EMAIL ?? "", payment))]);
+  await Promise.all([sendTelegram(text), sendEmail(paymentAlertEmail(adminEmail() ?? "", payment))]);
 };

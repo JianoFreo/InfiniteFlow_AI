@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { adminEnabled } from "../services/admin/adminLogin.js";
+import { adminEnabled } from "../services/admin/adminAccount.js";
 import { isAdminToken } from "../utils/token.js";
 
 /** Only a token from POST /api/admin/login gets through. A user's login token never does. */

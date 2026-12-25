@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ENV } from "../config/env.js";
+import { adminSessionSeed } from "../services/admin/adminAccount.js";
 
 /** A tiny HS256 JWT (header.payload.signature), so the BFF stays stateless and needs no extra dependency. */
 export interface TokenPayload {
@@ -51,7 +52,7 @@ export const verifyToken = (token: string): TokenPayload | null => {
 // The admin is not a user, so its token is signed with a different key: neither token works in the other's place.
 // The password is part of the key, so changing it ends every admin session.
 const ADMIN_TTL_SECONDS = 60 * 60 * 12;
-const adminSecret = () => createHmac("sha256", ENV.AUTH_SECRET).update(`admin:${ENV.ADMIN_EMAIL}:${ENV.ADMIN_PASSWORD}`).digest("hex");
+const adminSecret = () => createHmac("sha256", ENV.AUTH_SECRET).update(`admin:${adminSessionSeed()}`).digest("hex");
 
 export const signAdminToken = () => {
   const payload = { role: "admin", exp: Math.floor(Date.now() / 1000) + ADMIN_TTL_SECONDS };
