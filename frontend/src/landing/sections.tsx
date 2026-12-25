@@ -5,7 +5,7 @@ import GithubIcon from "./GithubIcon";
 import Reveal from "./Reveal";
 
 /** Tweenly's source repository. */
-const REPO_URL = "https://github.com/JianoFreo/InfiniteFlow_AI";
+const REPO_URL = "https://github.com/JianoFreo/tweenly";
 
 const WORDS = ["IN-BETWEEN FRAMES", "OPTICAL FLOW", "24 → 240 FPS", "HAND-WRITTEN NUMPY", "NO PRETRAINED MODELS", "SMOOTH MOTION"];
 
