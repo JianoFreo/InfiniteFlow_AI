@@ -34,6 +34,7 @@ export const toJobView = (job: ServiceJob): JobView => {
       durationMs: job.durationMs,
       hasAudio: Boolean(job.hasAudio),
       sizeBytes: job.sourceSizeBytes,
+      url: completed ? `/api/jobs/${job.id}/source` : null,
     },
     output: {
       fps: round(job.outputFpsValue),

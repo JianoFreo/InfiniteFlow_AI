@@ -1,17 +1,44 @@
 import { Download } from "lucide-react";
+import { useState } from "react";
 import type { Job } from "../../interface/Job";
 import { apiUrl } from "../../lib/axios";
 import { withAuthQuery } from "../../lib/identity";
-import { formatBytes, formatFps } from "../../lib/utils";
+import { cn, formatBytes, formatFps } from "../../lib/utils";
+import CompareVideos from "./CompareVideos";
 
-/** Plays the result straight from the BFF download route; Range requests make seeking work. */
+const VIEWS = [
+  [true, "Before and after"],
+  [false, "Result only"],
+] as const;
+
+/** Plays the result, next to the original or alone, straight from the BFF; Range requests make seeking work. */
 const OutputPlayer = ({ job }: { job: Job }) => {
+  const [compare, setCompare] = useState(true);
   if (!job.output.downloadUrl) return null;
   const src = withAuthQuery(apiUrl(job.output.downloadUrl));
 
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-panel">
-      <video src={src} controls playsInline loop className="aspect-video w-full bg-black object-contain" />
+      {job.source.url && (
+        <div className="flex border-b border-line" role="group" aria-label="View">
+          {VIEWS.map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={compare === value}
+              onClick={() => setCompare(value)}
+              className={cn("px-4 py-2.5 text-sm", compare === value ? "bg-panel-2 font-medium text-ink" : "text-ink-dim hover:text-ink")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {compare && job.source.url ? (
+        <CompareVideos job={job} before={withAuthQuery(apiUrl(job.source.url))} after={src} />
+      ) : (
+        <video src={src} controls playsInline loop className="aspect-video w-full bg-black object-contain" />
+      )}
       <div className="flex flex-wrap items-center gap-3 p-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Result at {formatFps(job.output.fps)} fps</p>

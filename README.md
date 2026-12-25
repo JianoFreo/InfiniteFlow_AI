@@ -230,6 +230,7 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 | `GET` | `/api/jobs/{id}` | Status, progress and chunks |
 | `GET` | `/api/jobs/stream` | SSE: live updates for the caller's jobs |
 | `GET` | `/api/jobs/{id}/download` | The finished video (Range supported) |
+| `GET` | `/api/jobs/{id}/source` | The uploaded video, for the before and after view (Range supported) |
 | `PATCH` | `/api/jobs/{id}/cancel` | Cancel |
 | `DELETE` | `/api/jobs/{id}` | Delete the job and its files |
 | `GET` | `/api/usage` | The caller's plan, today's usage and every plan's limits |

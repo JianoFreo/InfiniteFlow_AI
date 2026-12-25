@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { deleteJob } from "../controllers/job/deleteRequests.controller.js";
-import { downloadJob, getJob, getJobs } from "../controllers/job/getRequests.controller.js";
+import { downloadJob, getJob, getJobs, getSourceVideo } from "../controllers/job/getRequests.controller.js";
 import { addJob } from "../controllers/job/postRequests.controller.js";
 import { cancelJob } from "../controllers/job/updateRequests.controller.js";
 import { identify } from "../middlewares/identity.middleware.js";
@@ -15,6 +15,7 @@ router.get("/", getJobs);
 router.get("/stream", streamJobs); // must be registered before "/:job_id"
 router.get("/:job_id", validateJobId, getJob);
 router.get("/:job_id/download", validateJobId, downloadJob);
+router.get("/:job_id/source", validateJobId, getSourceVideo);
 
 // POST
 router.post("/", validateJobOptions, addJob);

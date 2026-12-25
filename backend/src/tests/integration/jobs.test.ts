@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import request from "supertest";
 import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -166,6 +167,24 @@ describe("other routes", () => {
   it("refuses to download an unfinished job", async () => {
     vi.mocked(jobService.getJob).mockResolvedValue(serviceJob());
     expect((await agent.get("/api/jobs/7/download")).status).toBe(409);
+  });
+
+  it("streams the original to its owner only, with seeking", async () => {
+    vi.mocked(jobService.getJob).mockResolvedValue(serviceJob({ status: "COMPLETED", outputMediaId: 9 }));
+    vi.mocked(mediaService.streamContent).mockResolvedValue({
+      status: 206,
+      headers: { "content-type": "video/mp4", "content-range": "bytes 0-2/10" },
+      data: Readable.from([Buffer.from("abc")]),
+    } as never);
+    const res = await agent.get("/api/jobs/7/source").set("Range", "bytes=0-2");
+    expect(res.status).toBe(206);
+    expect(res.headers["content-range"]).toBe("bytes 0-2/10");
+    expect(mediaService.streamContent).toHaveBeenCalledWith(3, "bytes=0-2");
+
+    vi.mocked(mediaService.streamContent).mockClear();
+    const other = await request(app).get("/api/jobs/7/source").set("X-Guest-Id", "another-guest-id-0002");
+    expect(other.status).toBeGreaterThanOrEqual(403);
+    expect(mediaService.streamContent).not.toHaveBeenCalled();
   });
 
   it("cancels", async () => {

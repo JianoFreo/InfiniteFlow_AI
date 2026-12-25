@@ -37,6 +37,25 @@ export const getJob = async (req: Request, res: Response<dto.getJob.response | d
 
 const PASSTHROUGH_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "last-modified", "etag"];
 
+/** Sends a video file on, or the part of it the player asks for. */
+const sendVideo = async (req: Request, res: Response<dto.downloadJob.error>, mediaId: number, disposition: string) => {
+  const upstream = await mediaService.streamContent(mediaId, req.headers.range);
+  if (upstream.status >= 400) {
+    upstream.data.resume();
+    return res.status(upstream.status === 416 ? 416 : 404).json({ message: "The video file is missing" });
+  }
+
+  res.status(upstream.status);
+  for (const header of PASSTHROUGH_HEADERS) {
+    const value = upstream.headers[header];
+    if (value != null) res.setHeader(header, String(value));
+  }
+  res.setHeader("content-disposition", disposition);
+
+  req.on("close", () => upstream.data.destroy()); // viewer closed the tab or seeked: stop reading the file
+  upstream.data.pipe(res);
+};
+
 export const downloadJob = async (req: Request, res: Response<dto.downloadJob.error>) => {
   const jobId: number = res.locals.jobId;
   try {
@@ -46,23 +65,20 @@ export const downloadJob = async (req: Request, res: Response<dto.downloadJob.er
       return res.status(409).json({ message: "The video is not ready yet" });
     }
 
-    const upstream = await mediaService.streamContent(job.outputMediaId, req.headers.range);
-    if (upstream.status >= 400) {
-      upstream.data.resume();
-      return res.status(upstream.status === 416 ? 416 : 404).json({ message: "Output file is missing" });
-    }
-
-    res.status(upstream.status);
-    for (const header of PASSTHROUGH_HEADERS) {
-      const value = upstream.headers[header];
-      if (value != null) res.setHeader(header, String(value));
-    }
     const disposition = req.query.attachment ? "attachment" : "inline";
-    res.setHeader("content-disposition", `${disposition}; filename="${outputFileName(job).replace(/"/g, "")}"`);
-
-    req.on("close", () => upstream.data.destroy()); // viewer closed the tab or seeked: stop reading the file
-    upstream.data.pipe(res);
+    return await sendVideo(req, res, job.outputMediaId, `${disposition}; filename="${outputFileName(job).replace(/"/g, "")}"`);
   } catch (err) {
     return forwardServiceError(err, res, "Could not download video");
+  }
+};
+
+/** The uploaded video, to compare with the result. */
+export const getSourceVideo = async (req: Request, res: Response<dto.downloadJob.error>) => {
+  try {
+    const job = await loadOwnedJob(res.locals.jobId as number, res);
+    if (!job) return;
+    return await sendVideo(req, res, job.sourceMediaId, "inline");
+  } catch (err) {
+    return forwardServiceError(err, res, "Could not load the original video");
   }
 };

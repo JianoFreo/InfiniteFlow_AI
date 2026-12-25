@@ -21,6 +21,8 @@ export interface Job {
     durationMs: number;
     hasAudio: boolean;
     sizeBytes: number | null;
+    /** The uploaded video, once there is a result to compare it with. */
+    url: string | null;
   };
   output: {
     fps: number;
