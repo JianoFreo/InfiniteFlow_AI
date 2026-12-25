@@ -128,14 +128,30 @@ Usage is counted in seconds of **source** video over a rolling 24 hours. Failed 
 
 Change any of them with the `PLAN_*` lines in `infra/.env`, then run the start command again.
 
-## Update later
+## Update automatically
+
+Every push to `main` runs the tests on GitHub (`.github/workflows/deploy.yml`), then `infra/deploy.sh` on the server. It builds next to the running site, switches, and checks the real site. If the build or the check fails, the old version stays or comes back, and the run is red on GitHub's **Actions** tab. Database changes are not rolled back. Changes to `infra/.env` are never sent by git: copy the file yourself, then run the update.
+
+Setup, once:
+
+1. Make a key without a password: `ssh-keygen -t ed25519 -C tweenly-deploy -f tweenly_deploy`.
+2. Add this as one line to `~/.ssh/authorized_keys` on the server. The key can then only start an update:
+   ```
+   command="cd ~/tweenly && { [ -f infra/deploy.sh ] || git pull -q --ff-only; } && bash infra/deploy.sh",restrict PUBLIC_KEY
+   ```
+3. GitHub repo -> **Settings -> Secrets and variables -> Actions**: add the private key as `DEPLOY_SSH_KEY`, then delete it from your PC.
+4. Security group: SSH (22) from anywhere, because GitHub's addresses change. Only keys can log in.
+5. For another server, change the hostname and `SERVER_IDENTITY` in `deploy.yml` (`ssh-keyscan -t ed25519 HOST`).
+
+## Update by hand
 
 ```bash
-cd tweenly && git pull
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d --build
+bash ~/tweenly/infra/deploy.sh
 ```
 
-Running jobs fail when job-service restarts, so update when it is idle.
+It does the same, with the same way back. Either way, an update waits up to 10 minutes for videos in progress; one that takes longer fails.
+
+Don't run the app on your PC with the live database URLs: job-service marks every unfinished video as failed when it starts. Use separate Neon databases there.
 
 ## If something fails
 

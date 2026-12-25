@@ -120,7 +120,9 @@ services:
     ports:
       - "8080:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_started
+        restart: true # nginx looks up the backend's address only when it starts
     restart: unless-stopped
 
 volumes:

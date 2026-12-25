@@ -43,6 +43,13 @@ Hand-written optical-flow engine powered by **Python + NumPy**. No pretrained mo
 
 ---
 
+## Docs
+
+- [Update the live site](docs/UPDATING.md), and when you need SSH for it
+- [Payments and alerts](docs/ADMIN.md)
+- [Deploy on AWS](docs/DEPLOY_AWS.md) (the live setup)
+- [Deploy on Oracle Cloud](docs/DEPLOY_ORACLE.md)
+
 ## What the user does
 
 1. Open the app. No account needed: the browser gets a private guest id.
