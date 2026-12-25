@@ -29,9 +29,10 @@ services:
     environment:
       INTERNAL_KEY: ${INTERNAL_KEY:?Set INTERNAL_KEY in infra/.env}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in infra/.env}
-      CORS_ORIGIN: https://${DOMAIN:?Set DOMAIN in infra/.env}
-      # Used for the /admin link in payment alerts
-      APP_URL: https://${DOMAIN:?Set DOMAIN in infra/.env}
+      # FRONTEND_URL is only for a frontend hosted elsewhere, such as Vercel
+      CORS_ORIGIN: ${FRONTEND_URL:-https://${DOMAIN:?Set DOMAIN in infra/.env}}
+      # Used for the /admin link in alerts
+      APP_URL: ${FRONTEND_URL:-https://${DOMAIN:?Set DOMAIN in infra/.env}}
     logging: *logging
 
   frontend:
